@@ -36,20 +36,24 @@
                     <x-sales-forecast :orders="$data['tables']['orders']['rows']" :contacts="$data['tables']['contacts']['rows']" :week="$week" :editable="$editable" />
                 @endif
                 <section class="module module-card roster-module"><div class="module-heading"><h3>{{ $department !== 'operations' ? 'Daily staff schedule' : 'Staff & hourly assignments' }}</h3><span>{{ $department !== 'operations' ? \Carbon\CarbonImmutable::parse($date)->format('D, d M Y').' · 08:00–15:00' : 'Task + location / job ref.' }}</span></div>
-                <x-board-table :headers="\App\Support\BoardSchema::rosterHeaders()" :rows="$data['roster']['rows']" prefix="data[roster][rows]" :label="$title.' staff / hourly assignments'" table-key="roster" :editable="$editable" :staff="$section['staff']" /></section>
+                <x-board-table :headers="\App\Support\BoardSchema::rosterHeaders()" :rows="$data['roster']['rows']" prefix="data[roster][rows]" :label="$title.' staff / hourly assignments'" table-key="roster" :editable="$editable" :staff="$section['staff']" :remark-accounts="$remarkAccounts[$department]" /></section>
                 <div class="module-list">
                 @if($department === 'sales')<x-sales-summary :metrics="$data['metrics']" :editable="$editable" :date="$date" />@endif
                 @foreach(\App\Support\BoardSchema::tables($department) as $key=>$table)
                     @php $tableRows = $data['tables'][$key]['rows']; if($department === 'sales') { $tableRows = array_values(array_filter($tableRows, fn($row) => collect($row)->contains(fn($value) => trim((string)$value) !== ''))); } @endphp
                     @if($key === 'forecast')@if($editable)<section class="production-event-editor" hidden><header class="calendar-editor-heading"><h3>Plan a harvest</h3><button type="button" data-close-event-editor aria-label="Close event editor">×</button></header><x-forecast :rows="$data['tables'][$key]['rows']" :week="$week" :editable="$editable" /></section><noscript><style>.production-event-editor[hidden]{display:block}</style></noscript>@endif
-                    @else<section class="module module-card {{ $department === 'sales' ? 'sales-planning-module' : '' }}" id="{{ $department }}-{{ $key }}" @if($department === 'sales') data-sales-table="{{ $key }}" @endif><div class="module-heading"><h3>{{ $table['title'] }}</h3>@if($key === 'inventory')<label class="counted-at">Counted at<input type="time" name="data[countedAt]" value="{{ $data['countedAt'] ?? '' }}" aria-label="Inventory counted at" @readonly(!$editable)></label>@endif @if($department === 'sales' && $editable)<button type="button" class="sales-add-row" data-add-sales-row="{{ $key }}" data-plan-date="{{ $date }}">{{ $key === 'orders' ? '+ Add order' : '+ Add follow-up' }}</button>@endif</div>@if($department === 'sales' && $editable)<input type="hidden" name="data[tables][{{ $key }}][rows]" value="" data-sales-empty="{{ $key }}" @disabled(count($tableRows)>0)>@endif<x-board-table :headers="$table['headers']" :rows="$tableRows" :prefix="'data[tables]['.$key.'][rows]'" :label="$table['title']" :table-key="$key" :editable="$editable" :removable="$department === 'sales'" />@if($department === 'sales' && $editable)<template data-sales-row-template="{{ $key }}"><x-board-table :headers="$table['headers']" :rows="[array_fill(0,count($table['headers']),'')]" :indices="['__INDEX__']" :prefix="'data[tables]['.$key.'][rows]'" :label="$table['title']" :table-key="$key" editable removable /></template>@endif
-                    @if($key === 'inventory')<p class="module-note">Closing = Opening + Received − Dispatched − Disposed ± Adjustments</p>@endif</section>@endif
+                    @else
+                    @if($department !== 'sales' || $editable)
+                    <section class="module module-card {{ $department === 'sales' ? 'sales-planning-module sales-plan-editor' : '' }}" id="{{ $department }}-{{ $key }}" @if($department === 'sales') data-sales-table="{{ $key }}" hidden @endif><div class="module-heading"><h3>{{ $table['title'] }}</h3>@if($key === 'inventory')<label class="counted-at">Counted at<input type="time" name="data[countedAt]" value="{{ $data['countedAt'] ?? '' }}" aria-label="Inventory counted at" @readonly(!$editable)></label>@endif @if($department === 'sales' && $editable)<button type="button" class="sales-add-row" data-add-sales-row="{{ $key }}" data-plan-date="{{ $date }}">{{ $key === 'orders' ? '+ Add order' : '+ Add follow-up' }}</button><button type="button" class="sales-editor-close" data-close-sales-editor aria-label="Close plan editor">×</button>@endif</div>@if($department === 'sales' && $editable)<input type="hidden" name="data[tables][{{ $key }}][rows]" value="" data-sales-empty="{{ $key }}" @disabled(count($tableRows)>0)>@endif<x-board-table :headers="$table['headers']" :rows="$tableRows" :prefix="'data[tables]['.$key.'][rows]'" :label="$table['title']" :table-key="$key" :editable="$editable" :removable="$department === 'sales'" />@if($department === 'sales' && $editable)<template data-sales-row-template="{{ $key }}"><x-board-table :headers="$table['headers']" :rows="[array_fill(0,count($table['headers']),'')]" :indices="['__INDEX__']" :prefix="'data[tables]['.$key.'][rows]'" :label="$table['title']" :table-key="$key" editable removable /></template>@endif
+                    @if($key === 'inventory')<p class="module-note">Closing = Opening + Received − Dispatched − Disposed ± Adjustments</p>@endif</section>
+                    @endif
+                    @endif
                 @endforeach
                 </div>
-                @if($productionPage)<input type="hidden" name="data[note]" value="{{ $data['note'] ?? '' }}">@endif
+                <input type="hidden" name="data[note]" value="{{ $data['note'] ?? '' }}">
                 <noscript>@if($editable)<button type="submit" class="primary-button">Save {{ $title }}</button>@endif</noscript>
             </form>
-            @if($productionPage)<x-production-note :note="$data['note'] ?? ''" :date="$date" :conversation="$productionGroup" />@endif
+            <x-department-note :department="$department" :note="$data['note'] ?? ''" :date="$date" :conversation="$productionGroup" />
             <x-schedule-remarks :department="$department" :date="$date" :recipients="$remarkRecipients[$department]" />
         </section>
     @endforeach
@@ -64,10 +68,7 @@
     @if(count($metadata?->legacy_handovers ?? []))<div class="legacy-handovers"><h4>Shared notes retained from the previous board</h4><x-board-table :headers="['Department','Unfinished item / next action','Responsible person','Due / next update','Status']" :rows="$metadata->legacy_handovers" prefix="legacy" label="Legacy shared handovers" /></div>@endif
     </section>
     @endif
-    <section class="department-discussions" id="discussions"><div class="module-heading"><h3>Department discussions</h3><span>Comments from Admin and HODs</span></div><div class="discussion-grid">
-    @foreach($sections as $department=>$section)<section id="comments-{{ $department }}"><div class="discussion-heading"><h4>{{ $section['title'] }}</h4><a data-leave-board href="{{ route('comments.index',[$department,'date'=>$date]) }}">Full discussion →</a></div>@forelse($comments[$department] as $comment)<x-comment-card :comment="$comment" />@empty<p class="discussion-empty">No comments for this day.</p>@endforelse<x-comment-form :department="$department" :date="$date" /></section>@endforeach
-    </div></section>
-    <footer class="page-footer"><span><b>ATTENDANCE</b> P Present · L Leave · S Sick · O Off · A Absent</span><span><b>TASKS</b> To do / Doing / Done / Hold</span><span>08:00–15:00 · AgroNAT</span></footer>
+
     @endif
 </main>
 </div>

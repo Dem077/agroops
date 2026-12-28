@@ -85,9 +85,9 @@ class ScheduleRemarksTest extends TestCase
             $this->actingAs($author)->post('/schedule/production/remarks', $payload)->assertForbidden();
         }
         $this->assertDatabaseCount('messages', 0);
-        $this->actingAs($staff)->get('/production')->assertOk()->assertDontSee('HOD / Admin remarks');
+        $this->actingAs($staff)->get('/production')->assertOk()->assertDontSee('data-staff-remark-dialog');
         $hod = User::factory()->create(['role' => 'hod', 'department' => 'production']);
-        $this->actingAs($hod)->get('/production')->assertOk()->assertSee('HOD / Admin remarks')->assertSee($recipient->name);
+        $this->actingAs($hod)->get('/production')->assertOk()->assertSee('Send private remark')->assertSee($recipient->name);
         $admin = User::factory()->create(['role' => 'admin']);
         $this->assertTrue(Gate::forUser($hod)->allows('manage-staff', 'production'));
         $this->assertTrue(Gate::forUser($admin)->allows('manage-staff', 'production'));
@@ -106,5 +106,26 @@ class ScheduleRemarksTest extends TestCase
         $this->post('/schedule/production/remarks', [...$this->payload(), 'body' => str_repeat('x', 4001)])->assertSessionHasErrors('body');
         $this->post('/schedule/production/remarks', [...$this->payload(), 'client_token' => 'not-a-uuid'])->assertSessionHasErrors('client_token');
         $this->assertDatabaseCount('messages', 0);
+    }
+
+    public function test_each_schedule_remark_action_targets_the_staff_account_in_that_row(): void
+    {
+        $hod = User::factory()->create(['role' => 'hod', 'department' => 'production']);
+        $alice = $this->member(['name' => 'Schedule Alice']);
+        $ben = $this->member(['name' => 'Schedule Ben']);
+        $sales = $this->member(['name' => 'Other department', 'department' => 'sales']);
+        $response = $this->actingAs($hod)->get('/production')->assertOk()->assertSee('Send private remark');
+        $document = new \DOMDocument;
+        @$document->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($document);
+        foreach ([$alice, $ben] as $recipient) {
+            $buttons = $xpath->query('//button[@data-staff-remark="'.$recipient->id.'"]');
+            $this->assertCount(1, $buttons);
+            $row = $buttons->item(0)->parentNode->parentNode;
+            $name = $xpath->query('.//select[@data-col="0"]/option[@selected] | .//input[@data-col="0"]', $row)->item(0)->getAttribute('value');
+            $this->assertSame($recipient->name, $name);
+        }
+        $this->assertCount(0, $xpath->query('//button[@data-staff-remark="'.$sales->id.'"]'));
+        $this->actingAs($alice)->get('/production')->assertOk()->assertDontSee('data-staff-remark-dialog');
     }
 }

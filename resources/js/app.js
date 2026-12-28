@@ -141,8 +141,10 @@ function updateSalesForecast(form) {
         if (!container.children.length) { const empty = document.createElement('p'); empty.className = 'work-day-empty'; empty.textContent = 'No sales activity planned'; container.append(empty); }
     });
 }
-function addSalesRow(form, key, date) {
+function addSalesRow(form, key, date, trigger = null) {
     const module = form.querySelector(`[data-sales-table="${key}"]`);
+    module.hidden = false;
+    if (trigger && !module.contains(trigger)) module.returnFocus = trigger;
     const rows = salesRows(module);
     let row = rows.find(item => [...item.querySelectorAll('[data-col]')].every(input => !input.value.trim()));
     if (!row) {
@@ -165,8 +167,10 @@ document.addEventListener('click', event => {
     const plan = event.target.closest('[data-sales-plan-day]');
     const add = event.target.closest('[data-add-sales-row]');
     const remove = event.target.closest('[data-remove-sales-row]');
-    if (plan) addSalesRow(plan.closest('form'), 'orders', plan.dataset.salesPlanDay);
-    if (add) addSalesRow(add.closest('form'), add.dataset.addSalesRow, add.dataset.planDate);
+    if (plan) addSalesRow(plan.closest('form'), plan.dataset.salesPlanKind || 'orders', plan.dataset.salesPlanDay, plan);
+    if (add) addSalesRow(add.closest('form'), add.dataset.addSalesRow, add.dataset.planDate, add);
+    const close = event.target.closest('[data-close-sales-editor]');
+    if (close) { const editor = close.closest('[data-sales-table]'); editor.hidden = true; editor.returnFocus?.focus(); }
     if (remove) {
         const form = remove.closest('form');
         const module = remove.closest('[data-sales-table]');
@@ -174,6 +178,37 @@ document.addEventListener('click', event => {
         module.querySelector('[data-sales-empty]').disabled = salesRows(module).length > 0;
         changed(form);
     }
+});
+
+document.addEventListener('change', event => {
+    if (!event.target.matches('.roster-table [data-col="0"]')) return;
+    const table = event.target.closest('[data-staff-remark-accounts]');
+    if (!table) return;
+    const accounts = JSON.parse(table.dataset.staffRemarkAccounts);
+    const button = event.target.closest('tr').querySelector('[data-staff-remark]');
+    const id = accounts[event.target.value.trim().toLowerCase()] || '';
+    button.dataset.staffRemark = String(id);
+    button.disabled = !id;
+    button.setAttribute('aria-label', `Send remark to ${event.target.value || 'selected staff'}`);
+});
+document.addEventListener('click', event => {
+    const button = event.target.closest('[data-staff-remark]');
+    if (!button || button.disabled || !button.dataset.staffRemark) return;
+    const section = button.closest('[data-department]');
+    const dialog = section.querySelector('[data-staff-remark-dialog]');
+    const form = dialog.querySelector('form');
+    form.reset();
+    form.elements.recipient_id.value = button.dataset.staffRemark;
+    form.elements.client_token.value = window.crypto?.randomUUID?.() || form.elements.client_token.defaultValue;
+    dialog.querySelector('[data-staff-remark-name]').textContent = button.closest('tr').querySelector('[data-col="0"]').value;
+    dialog.returnFocus = button;
+    dialog.showModal();
+    form.elements.body.focus();
+});
+document.querySelectorAll('[data-staff-remark-dialog]').forEach(dialog => {
+    dialog.querySelectorAll('[data-close-staff-remark]').forEach(button => button.addEventListener('click', () => dialog.close()));
+    dialog.addEventListener('close', () => dialog.returnFocus?.focus());
+    if (dialog.hasAttribute('data-show-remark-errors')) dialog.showModal();
 });
 
 document.querySelectorAll('[data-plan-day]').forEach(button => button.addEventListener('click', () => {

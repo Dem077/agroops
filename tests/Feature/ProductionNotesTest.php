@@ -6,6 +6,7 @@ use App\Models\Conversation;
 use App\Models\DepartmentBoard;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\BoardStore;
 use App\Support\BoardSchema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -113,5 +114,42 @@ class ProductionNotesTest extends TestCase
         $this->post('/production/notes', [...$payload, 'production_note' => str_repeat('x', 4001)])->assertSessionHasErrors('production_note');
         $this->assertDatabaseCount('messages', 0);
         $this->assertDatabaseCount('conversations', 0);
+    }
+
+    public function test_sales_note_uses_the_shared_group_and_survives_daily_updates(): void
+    {
+        $hod = User::factory()->create(['role' => 'hod', 'department' => 'sales']);
+        $operations = User::factory()->create(['department' => 'operations']);
+        $data = BoardSchema::empty('sales');
+        $data['tables']['orders']['rows'] = [['Buyer', 'Papaya', '2026-12-29T09:00', 'Sales lead', 'To do']];
+        DepartmentBoard::create(['department' => 'sales', 'date' => '2026-12-28', 'data' => $data, 'version' => 1]);
+        $payload = ['date' => '2026-12-28', 'department_note' => 'Sales confirmed tomorrow dispatch. Please prepare crates.', 'client_token' => (string) Str::uuid()];
+        $this->actingAs($hod)->from('/?department=sales')->post('/departments/sales/notes', $payload)->assertRedirect('/?department=sales')->assertSessionHas('status', 'Sales note shared to the departments group chat.');
+        $this->post('/departments/sales/notes', $payload)->assertRedirect();
+        $this->assertDatabaseCount('messages', 1);
+        $this->assertSame("Sales note · 28 Dec 2026\n\n".$payload['department_note'], Message::first()->body);
+        $this->assertSame(1, $operations->unreadNotifications()->count());
+        $this->assertSame($data['tables'], DepartmentBoard::first()->data['tables']);
+        $this->get('/?department=sales&date=2026-12-28')->assertOk()->assertSee('Sales note')->assertSee($payload['department_note'])->assertDontSee('Department discussions');
+        $next = app(BoardStore::class)->view('2026-12-29')['sections']['sales']['data'];
+        $this->assertSame($payload['department_note'], $next['note']);
+        unset($data['note']);
+        $data['metrics'][0] = '1200';
+        $this->putJson('/boards/2026-12-28/sales', ['version' => 2, 'data' => $data])->assertOk();
+        $this->assertSame($payload['department_note'], DepartmentBoard::first()->data['note']);
+        $this->assertDatabaseCount('messages', 1);
+        $this->actingAs($operations)->get('/messages/'.Conversation::first()->id)->assertOk()->assertSee($payload['department_note']);
+        $this->post('/departments/sales/notes', [...$payload, 'client_token' => (string) Str::uuid()])->assertForbidden();
+    }
+
+    public function test_department_notes_reject_wrong_department_hods_and_invalid_notes(): void
+    {
+        $hod = User::factory()->create(['role' => 'hod', 'department' => 'production']);
+        $payload = ['date' => '2026-12-28', 'department_note' => 'An update', 'client_token' => (string) Str::uuid()];
+        $this->actingAs($hod)->post('/departments/sales/notes', $payload)->assertForbidden();
+        $this->post('/departments/finance/notes', $payload)->assertNotFound();
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->post('/departments/sales/notes', [])->assertSessionHasErrors(['department_note', 'date', 'client_token']);
+        $this->post('/departments/sales/notes', [...$payload, 'department_note' => str_repeat('x', 4001)])->assertSessionHasErrors('department_note');
+        $this->assertDatabaseCount('messages', 0);
     }
 }

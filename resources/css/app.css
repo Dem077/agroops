@@ -1478,3 +1478,26 @@ body:has(main[data-sales-calendar]) { --page-container-width:1200px; }
  .dashboard-board .sales .sales-summary .sales-metric-label { font-size:12px; }
  .dashboard-board .sales .sales-summary .metric-card input,.dashboard-board .sales .sales-summary .sales-metric-value { font-size:26px; }
 }
+.dashboard-board .sales-plan-editor[hidden] { display:none; }
+.sales-editor-close,.remark-close { flex-shrink:0; width:36px; height:36px; border:0; border-radius:50%; background:#f1f5f2; color:#386b52; font-size:24px; cursor:pointer; }
+.sales-calendar-actions { display:flex; flex-direction:column; gap:5px; margin-top:12px; }
+.sales-calendar-actions .calendar-add-event { margin-top:0; min-height:36px; }
+.staff-remark-button { padding:8px 12px; border:1px solid #cadfd1; border-radius:20px; background:#fff; color:#28694b; font:inherit; font-size:12px; cursor:pointer; }
+.staff-remark-button:disabled { opacity:.4; cursor:default; }
+.staff-remark-dialog { width:min(480px,calc(100vw - 28px)); padding:22px; border:1px solid #d9e5dd; border-radius:18px; background:#fff; color:#24513d; max-height:90dvh; overflow:auto; }
+.staff-remark-dialog::backdrop { background:#16382d66; }
+.staff-remark-dialog > header { display:flex; align-items:start; justify-content:space-between; gap:12px; margin-bottom:20px; }
+.staff-remark-dialog h3 { margin:0 0 7px; font-size:20px; }
+.staff-remark-dialog p { margin:0; color:#698374; font-size:14px; }
+.staff-remark-dialog form,.staff-remark-dialog label { display:flex; flex-direction:column; gap:10px; }
+.staff-remark-dialog label { font-size:13px; }
+.staff-remark-dialog textarea { min-height:130px; padding:12px; border:1px solid #d2e2d7; border-radius:10px; font:inherit; font-size:16px; resize:vertical; }
+.staff-remark-dialog small { color:#7b9183; font-size:12px; line-height:1.5; }
+.staff-remark-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:12px; }
+@media(max-width:767px) {
+ .sales-calendar-actions { grid-column:2; margin:0; flex-direction:row; flex-wrap:wrap; }
+ .sales-calendar-actions .calendar-add-event { padding:8px 10px; min-height:40px; }
+ .dashboard-board .roster-module .roster-table td.staff-remark-cell { grid-column:1/-1; }
+ .dashboard-board .roster-module .roster-table td.staff-remark-cell::before { display:none; }
+ .staff-remark-cell .staff-remark-button { width:100%; min-height:44px; }
+}

@@ -34,7 +34,12 @@ class BoardStore
                 $previous = DepartmentBoard::where('department', 'sales')->whereDate('date', '<', $date)->latest('date')->first();
                 if ($previous) {
                     $data['tables'] = $previous->data['tables'];
+                    $data['note'] = $previous->data['note'] ?? '';
                 }
+            }
+            if (! $record && $department === 'operations') {
+                $previous = DepartmentBoard::where('department', 'operations')->whereDate('date', '<', $date)->latest('date')->first();
+                $data['note'] = $previous?->data['note'] ?? '';
             }
             if (! $record || $date >= now()->format('Y-m-d')) {
                 $excluded = StaffMember::where('department', $department)->where('on_daily_board', false)->pluck('normalized_name')->all();

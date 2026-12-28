@@ -14,7 +14,7 @@
         @endphp
         <section class="work-forecast-day {{ $day === now()->format('Y-m-d') ? 'is-today' : '' }}" data-sales-day="{{ $day }}"><h3>{{ \Carbon\CarbonImmutable::parse($day)->format('D, d M') }}</h3><div data-sales-events>
         @forelse($events as $event)<article class="work-event"><span class="work-event-type">{{ $event['type'] }} {{ $event['time'] }}</span><strong>{{ $event['customer'] ?: 'Customer to confirm' }}</strong><span>{{ $event['detail'] ?: 'Details to confirm' }}</span><span>{{ $event['owner'] ?: 'Unassigned' }} · {{ $event['status'] ?: 'Planned' }}</span></article>@empty<p class="work-day-empty">No sales activity planned</p>@endforelse
-        </div>@if($editable)<button type="button" class="calendar-add-event" data-sales-plan-day="{{ $day }}">+ Plan order</button>@endif</section>
+        </div>@if($editable)<div class="sales-calendar-actions"><button type="button" class="calendar-add-event" data-sales-plan-kind="orders" data-sales-plan-day="{{ $day }}">+ Plan order</button><button type="button" class="calendar-add-event" data-sales-plan-kind="contacts" data-sales-plan-day="{{ $day }}">+ Follow-up</button></div>@endif</section>
     @endforeach
     </div>
 </section>

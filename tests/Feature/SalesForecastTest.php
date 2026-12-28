@@ -27,7 +27,8 @@ class SalesForecastTest extends TestCase
         DepartmentBoard::create(['date' => '2026-12-28', 'department' => 'sales', 'data' => $data, 'version' => 1]);
         $response = $this->actingAs(User::factory()->create())->get('/?department=sales&date=2026-12-28')->assertOk()
             ->assertSee('Seven-day sales forecast')->assertSee('Daily staff schedule')->assertSee('Scheduled sales staff')
-            ->assertDontSee('Handover / blockers / next-day actions')->assertSee('Legacy buyer')->assertSee('Before lunch');
+            ->assertDontSee('Handover / blockers / next-day actions')->assertDontSee('Orders &amp; dispatches', false)->assertDontSee('Customer follow-ups');
+        $this->assertSame('Before lunch', DepartmentBoard::first()->data['tables']['orders']['rows'][2][2]);
         $document = new \DOMDocument;
         @$document->loadHTML($response->getContent());
         $xpath = new \DOMXPath($document);

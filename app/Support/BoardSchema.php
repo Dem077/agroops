@@ -49,9 +49,7 @@ class BoardSchema
         foreach (self::tables($department) as $key => $table) {
             $data['tables'][$key] = ['rows' => self::emptyRows($table['count'], count($table['headers']))];
         }
-        if ($department === 'production') {
-            $data['note'] = '';
-        }
+        $data['note'] = '';
         if ($department === 'operations') {
             $data['countedAt'] = '';
         }

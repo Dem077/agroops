@@ -1,7 +1,8 @@
-@props(['headers', 'rows', 'prefix', 'label', 'tableKey' => '', 'editable' => false, 'staff' => [], 'indices' => null, 'forecast' => false, 'form' => null, 'removable' => false])
-<div class="table-scroll {{ $tableKey === 'roster' ? 'roster-table' : '' }}">
+@props(['headers', 'rows', 'prefix', 'label', 'tableKey' => '', 'editable' => false, 'staff' => [], 'indices' => null, 'forecast' => false, 'form' => null, 'removable' => false, 'remarkAccounts' => []])
+@php $staffRemarks = $editable && $tableKey === 'roster' && count($remarkAccounts); @endphp
+<div class="table-scroll {{ $tableKey === 'roster' ? 'roster-table' : '' }}" @if($staffRemarks) data-staff-remark-accounts="{{ json_encode($remarkAccounts, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) }}" @endif>
 <table class="mobile-cards" aria-label="{{ $label }}">
-    <thead><tr>@foreach($headers as $column=>$header)@if(!$forecast || $column !== 4)<th>{{ $header }}</th>@endif @endforeach @if(($forecast || $removable) && $editable)<th class="row-action-heading">Remove</th>@endif</tr></thead>
+    <thead><tr>@foreach($headers as $column=>$header)@if(!$forecast || $column !== 4)<th>{{ $header }}</th>@endif @endforeach @if(($forecast || $removable) && $editable)<th class="row-action-heading">Remove</th>@endif @if($staffRemarks)<th>Remark</th>@endif</tr></thead>
     <tbody>
     @php
         $visibleRows = $editable ? $rows : array_filter($rows, fn($row) => count(array_filter($tableKey === 'handover' ? array_slice($row, 1) : $row, fn($value) => trim((string)$value) !== '')) > 0);
@@ -47,6 +48,10 @@
         @endforeach
         @if($forecast && $editable)<td class="row-action" data-label="Remove"><button type="button" data-remove-arrival aria-label="Remove harvest">×</button></td>@endif
         @if($removable && $editable)<td class="row-action" data-label="Remove"><button type="button" data-remove-sales-row aria-label="Remove {{ $tableKey === 'orders' ? 'order' : 'follow-up' }}">×</button></td>@endif
+        @if($staffRemarks)
+            @php $remarkId = $remarkAccounts[mb_strtolower(trim($row[0] ?? ''))] ?? ''; @endphp
+            <td class="staff-remark-cell" data-label="Remark"><button type="button" class="staff-remark-button" data-staff-remark="{{ $remarkId }}" @disabled(!$remarkId) aria-label="Send remark to {{ $row[0] ?: 'selected staff' }}">Remark</button></td>
+        @endif
         </tr>
     @empty
         <tr class="table-empty-row"><td colspan="{{ count($headers) }}"><div class="table-empty-message">No entries recorded.</div></td></tr>

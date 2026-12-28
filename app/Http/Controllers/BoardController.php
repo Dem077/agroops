@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Conversation;
-use App\Models\DepartmentComment;
 use App\Models\StaffMember;
 use App\Models\User;
 use App\Services\BoardStore;
@@ -24,25 +23,25 @@ class BoardController extends Controller
 
         $selectedDepartment = $request->routeIs('production') ? 'production' : ($request->query('department') ?: 'production');
         $remarkRecipients = [];
+        $remarkAccounts = [];
         foreach (array_keys(BoardSchema::DEPARTMENTS) as $department) {
             $remarkRecipients[$department] = collect();
+            $remarkAccounts[$department] = [];
             if ($request->user()->can('manage-staff', $department)) {
                 $members = StaffMember::where('department', $department)->where('active', true)->where('on_daily_board', true)->whereNotNull('user_id')->select('user_id');
                 $remarkRecipients[$department] = User::whereIn('id', $members)->where('id', '!=', $request->user()->id)->where('active', true)->whereNotNull('approved_at')->where('role', '!=', 'pending')->orderBy('name')->get();
+                $remarkAccounts[$department] = StaffMember::where('department', $department)->whereIn('user_id', $remarkRecipients[$department]->modelKeys())->pluck('user_id', 'normalized_name')->all();
             }
         }
 
-        return view('board', ['productionGroup' => $request->user()->conversations()->where('system_key', Conversation::DEPARTMENT_GROUP)->first(), 'remarkRecipients' => $remarkRecipients, 'selectedDepartment' => $selectedDepartment, 'productionPage' => $selectedDepartment === 'production', 'date' => $date, 'comments' => collect(array_keys(BoardSchema::DEPARTMENTS))->mapWithKeys(fn ($department) => [$department => DepartmentComment::with('author')->where('department', $department)->whereDate('board_date', $date)->latest()->limit(3)->get()]), ...$store->view($date)]);
+        return view('board', ['productionGroup' => $request->user()->conversations()->where('system_key', Conversation::DEPARTMENT_GROUP)->first(), 'remarkRecipients' => $remarkRecipients, 'remarkAccounts' => $remarkAccounts, 'selectedDepartment' => $selectedDepartment, 'productionPage' => $selectedDepartment === 'production', 'date' => $date, ...$store->view($date)]);
     }
 
     public function update(Request $request, string $date, string $department, BoardStore $store): JsonResponse|RedirectResponse
     {
         Gate::authorize('edit-department', $department);
         validator(['date' => $date], ['date' => 'required|date_format:Y-m-d'])->validate();
-        $keys = ['roster', 'tables', 'handoverRows'];
-        if ($department === 'production') {
-            $keys[] = 'note';
-        }
+        $keys = ['roster', 'tables', 'handoverRows', 'note'];
         if ($department === 'sales') {
             $keys[] = 'metrics';
         }
@@ -68,9 +67,7 @@ class BoardController extends Controller
             $rules["data.tables.$key.rows.*"] = 'required|array|size:'.count($table['headers']);
             $rules["data.tables.$key.rows.*.*"] = 'nullable|string|max:2000';
         }
-        if ($department === 'production') {
-            $rules['data.note'] = 'nullable|string|max:10000';
-        }
+        $rules['data.note'] = 'nullable|string|max:10000';
         if ($department === 'sales') {
             $rules['data.metrics'] = 'required|array|size:6';
             $rules['data.metrics.*'] = 'nullable|string|max:2000';
@@ -87,6 +84,9 @@ class BoardController extends Controller
         }
         $validated = $request->validate($rules);
         $data = $this->strings($validated['data']);
+        if (! array_key_exists('note', $data)) {
+            $data['note'] = $store->view($date)['sections'][$department]['data']['note'] ?? '';
+        }
         $result = $store->saveDepartment($date, $department, $data, (int) $validated['version']);
 
         return $request->expectsJson() ? response()->json($result) : back()->with('status', 'Department saved.');

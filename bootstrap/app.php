@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trimStrings(except: ['offer.sdp', 'answer.sdp']);
         $middleware->alias(['approved' => EnsureApproved::class]);
         $middleware->web(append: [NoStorePrivatePages::class]);
     })

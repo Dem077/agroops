@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Conversation;
 use App\Models\User;
+use App\Services\Realtime;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,12 +18,33 @@ class ConversationController extends Controller
 {
     public function index(Request $request): View
     {
-        $conversations = $request->user()->conversations()->with('participants')->orderByDesc('updated_at')->paginate(30);
+        return view('messages.index', $this->sidebar($request));
+    }
+
+    private function sidebar(Request $request): array
+    {
+        return ['conversations' => $this->inboxConversations($request), 'people' => User::whereNotNull('approved_at')->where('active', true)->where('role', '!=', 'pending')->where('id', '!=', $request->user()->id)->orderBy('name')->get()];
+    }
+
+    private function inboxConversations(Request $request): LengthAwarePaginator
+    {
+        $conversations = $request->user()->conversations()->with(['participants', 'latestMessage'])->orderByDesc('conversations.updated_at')->orderByDesc('conversations.id')->paginate(30);
         foreach ($conversations as $conversation) {
             $conversation->unread_count = $conversation->messages()->where('id', '>', $conversation->pivot->last_read_message_id)->where('user_id', '!=', $request->user()->id)->count();
         }
 
-        return view('messages.index', ['conversations' => $conversations, 'people' => User::whereNotNull('approved_at')->where('active', true)->where('role', '!=', 'pending')->where('id', '!=', $request->user()->id)->orderBy('name')->get()]);
+        return $conversations;
+    }
+
+    public function inbox(Request $request): JsonResponse
+    {
+        $items = $this->inboxConversations($request);
+
+        return response()->json(['conversations' => $items->getCollection()->map(function (Conversation $conversation) use ($request): array {
+            $peer = $conversation->participants->firstWhere('id', '!=', $request->user()->id);
+
+            return ['id' => $conversation->id, 'label' => $conversation->labelFor($request->user()), 'type' => $conversation->type, 'url' => route('conversations.show', $conversation), 'preview' => $conversation->latestMessage ? ($conversation->latestMessage->body ?: 'Attachment') : ($conversation->type === 'group' ? $conversation->participants->count().' members' : 'Say hello'), 'time' => $conversation->latestMessage?->created_at->format('H:i'), 'unread' => $conversation->unread_count, 'peer_id' => $conversation->type === 'direct' ? $peer?->id : null, 'avatar' => $conversation->type === 'direct' && $peer?->avatar_path ? route('profile.avatar', $peer) : null];
+        })]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -36,6 +59,7 @@ class ConversationController extends Controller
             $attributes = ['type' => $data['type'], 'name' => $data['type'] === 'group' ? $data['name'] : null, 'created_by' => $request->user()->id];
             $conversation = $data['type'] === 'direct' ? Conversation::firstOrCreate(['direct_key' => implode(':', $ids)], $attributes) : Conversation::create($attributes);
             $conversation->participants()->syncWithoutDetaching($ids);
+            Realtime::users($ids, 'conversation', ['conversation_id' => $conversation->id]);
 
             return $conversation;
         });
@@ -50,7 +74,7 @@ class ConversationController extends Controller
         $messages = $conversation->messages()->with(['author', 'attachments'])->latest('id')->limit(50)->get()->reverse()->values();
         $this->markRead($request, $conversation, $messages->last()?->id ?? 0);
 
-        return view('messages.show', compact('conversation', 'messages'));
+        return view('messages.show', [...compact('conversation', 'messages'), ...$this->sidebar($request)]);
     }
 
     public function messages(Request $request, Conversation $conversation): JsonResponse

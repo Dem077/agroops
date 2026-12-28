@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
@@ -12,6 +13,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\StaffController;
 use App\Support\BoardSchema;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -28,6 +31,11 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 });
 Route::middleware(['auth', 'approved'])->group(function () {
+    Route::post('/broadcasting/auth', function (Request $request): array {
+        $request->validate(['channel_name' => 'required|string|max:100', 'socket_id' => ['required', 'regex:/^\d+\.\d+$/']]);
+
+        return Broadcast::connection('reverb')->auth($request);
+    })->middleware('throttle:120,1')->name('broadcasting.auth');
     Route::get('/', [BoardController::class, 'index'])->name('board');
     Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
     Route::post('/staff/{department}/members', [StaffController::class, 'store'])->whereIn('department', array_keys(BoardSchema::departments()))->name('staff.store');
@@ -44,8 +52,15 @@ Route::middleware(['auth', 'approved'])->group(function () {
     Route::get('/notifications/count', [NotificationController::class, 'count'])->name('notifications.count');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+    Route::post('/communication/presence', [CommunicationController::class, 'presence'])->middleware('throttle:30,1')->name('communication.presence');
+    Route::get('/calls', [CommunicationController::class, 'index'])->name('calls.index');
+    Route::post('/calls', [CommunicationController::class, 'store'])->middleware('throttle:10,1')->name('calls.store');
+    Route::get('/calls/{voiceCall}', [CommunicationController::class, 'show'])->name('calls.show');
+    Route::patch('/calls/{voiceCall}', [CommunicationController::class, 'update'])->middleware('throttle:30,1')->name('calls.update');
+    Route::post('/calls/{voiceCall}/signals', [CommunicationController::class, 'signal'])->middleware('throttle:120,1')->name('calls.signal');
     Route::get('/messages', [ConversationController::class, 'index'])->name('conversations.index');
     Route::post('/messages', [ConversationController::class, 'store'])->name('conversations.store');
+    Route::get('/messages/inbox', [ConversationController::class, 'inbox'])->name('conversations.inbox');
     Route::get('/messages/{conversation}', [ConversationController::class, 'show'])->name('conversations.show');
     Route::get('/messages/{conversation}/updates', [ConversationController::class, 'messages'])->name('conversations.messages');
     Route::post('/messages/{conversation}', [MessageController::class, 'store'])->middleware('throttle:60,1')->name('messages.store');

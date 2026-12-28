@@ -6,6 +6,7 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\MessageAttachment;
 use App\Notifications\ConversationMessaged;
+use App\Services\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,8 @@ class MessageController extends Controller
                     $message->attachments()->create(['path' => $path, 'original_name' => $name ?: 'Attachment', 'mime_type' => $file->getMimeType() ?: 'application/octet-stream', 'size' => $file->getSize()]);
                 }
                 $conversation->touch();
+                $ids = $conversation->participants()->where('active', true)->whereNotNull('approved_at')->pluck('users.id')->all();
+                Realtime::users($ids, 'message', ['conversation_id' => $conversation->id, 'message_id' => $message->id]);
                 foreach ($conversation->participants()->where('users.id', '!=', $request->user()->id)->where('active', true)->whereNotNull('approved_at')->get() as $recipient) {
                     $recipient->notify(new ConversationMessaged($message));
                 }

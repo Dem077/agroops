@@ -101,7 +101,8 @@ class CollaborationTest extends TestCase
         $this->assertDatabaseCount('conversations', 1);
         $this->postJson('/messages/'.$direct->id, ['body' => 'Private update', 'client_token' => (string) Str::uuid()])->assertOk();
         $this->actingAs($b)->get('/messages/'.$direct->id)->assertOk()->assertSee('Private update');
-        $this->actingAs($outsider)->get('/messages/'.$direct->id)->assertNotFound();
+        $this->actingAs($outsider)->getJson('/messages/inbox')->assertOk()->assertJsonCount(0, 'conversations');
+        $this->get('/messages/'.$direct->id)->assertNotFound();
         $this->getJson('/messages/'.$direct->id.'/updates')->assertNotFound();
         $this->postJson('/messages/'.$direct->id, ['body' => 'Cannot inject', 'client_token' => (string) Str::uuid()])->assertNotFound();
         $this->actingAs($a)->post('/messages', ['type' => 'group', 'name' => 'Dispatch team', 'participants' => [$b->id, $c->id]])->assertRedirect();
@@ -116,6 +117,10 @@ class CollaborationTest extends TestCase
         $this->assertSame(0, $c->unreadNotifications()->count());
         $this->get('/notifications')->assertOk();
         $this->get('/messages')->assertOk()->assertSee('Dispatch team');
+        $this->get('/messages/'.$group->id)->assertOk()->assertSee('Message the group…');
+        $this->postJson('/messages/'.$group->id, ['body' => 'Reply from another group member', 'client_token' => (string) Str::uuid()])->assertOk();
+        $this->actingAs($b)->getJson('/messages/'.$group->id.'/updates?after=0')->assertOk()->assertJsonPath('messages.1.body', 'Reply from another group member');
+        $this->getJson('/messages/inbox')->assertOk()->assertJsonPath('conversations.0.label', 'Dispatch team')->assertJsonPath('conversations.0.preview', 'Reply from another group member');
     }
 
     public function test_uploads_are_private_and_html_svg_and_oversized_files_are_rejected(): void

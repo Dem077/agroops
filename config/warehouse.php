@@ -7,6 +7,7 @@ return [
         'finance' => 'Finance & Accounts', 'administration' => 'Administration', 'projects' => 'Project',
         'md-bureau' => 'MD Bureau', 'corporate-affairs' => 'Corporate Affairs', 'procurement' => 'Procurement',
     ],
+    'ice_servers' => json_decode(env('WEBRTC_ICE_SERVERS', '[]'), true) ?: [],
     'staff_initial_password' => env('STAFF_INITIAL_PASSWORD'),
     'archive_after_days' => (int) env('WAREHOUSE_ARCHIVE_AFTER_DAYS', 0),
     'passwords' => [

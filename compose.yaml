@@ -23,6 +23,9 @@ services:
     environment:
       APP_ENV: production
       APP_DEBUG: "false"
+      REVERB_HOST: reverb
+      REVERB_PORT: "8084"
+      REVERB_SCHEME: http
       DB_CONNECTION: pgsql
       DB_HOST: db
       DB_PORT: "5432"
@@ -30,6 +33,32 @@ services:
       - "127.0.0.1:8082:80"
     volumes:
       - warehouse_storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      reverb:
+        condition: service_healthy
+    restart: unless-stopped
+
+  reverb:
+    image: warehouse-app:latest
+    env_file: .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      DB_HOST: db
+      DB_PORT: "5432"
+      REVERB_HOST: reverb
+      REVERB_PORT: "8084"
+      REVERB_SCHEME: http
+    entrypoint: ["/bin/sh", "-c", "php artisan package:discover --no-interaction && exec php artisan reverb:start --host=0.0.0.0 --port=8084 --no-interaction"]
+    ports:
+      - "127.0.0.1:8084:8084"
+    healthcheck:
+      test: ["CMD", "php", "-r", "$$socket=@fsockopen('127.0.0.1',8084); exit($$socket ? 0 : 1);"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     depends_on:
       db:
         condition: service_healthy

@@ -216,6 +216,7 @@ if (chat) {
     const composer = chat.querySelector('[data-message-form]');
     const earlier = chat.querySelector('[data-earlier]');
     let polling = false;
+    let queuedUpdate = false;
     let sending = false;
     function renderMessage(message) {
         if (stream.querySelector(`[data-message-id="${message.id}"]`)) return null;
@@ -223,7 +224,7 @@ if (chat) {
         article.className = `message-bubble${message.own ? ' own' : ''}`;
         article.dataset.messageId = message.id;
         const heading = document.createElement('div'); heading.className = 'message-author';
-        const author = document.createElement('strong'); author.textContent = message.author;
+        const author = document.createElement('strong'); author.textContent = message.own ? 'You' : message.author;
         const time = document.createElement('time'); time.textContent = message.time;
         heading.append(author, time); article.append(heading);
         if (message.body) { const body = document.createElement('p'); body.textContent = message.body; article.append(body); }
@@ -235,7 +236,8 @@ if (chat) {
         return article;
     }
     async function updates(before = null) {
-        if (polling || (document.hidden && !before)) return;
+        if (polling) { if (!before) queuedUpdate = true; return; }
+        if (document.hidden && !before) return;
         polling = true;
         const items = [...stream.querySelectorAll('[data-message-id]')];
         const url = new URL(chat.dataset.updates, location.origin);
@@ -248,11 +250,12 @@ if (chat) {
             const result = await response.json();
             const fragment = document.createDocumentFragment();
             result.messages.forEach(message => { const node = renderMessage(message); if (node) fragment.append(node); });
+            if (!before && result.messages.length === 50) queuedUpdate = true;
             if (before) { const previous = stream.scrollHeight; stream.prepend(fragment); stream.scrollTop += stream.scrollHeight - previous; earlier.hidden = result.messages.length < 50; }
             else { stream.append(fragment); if (atBottom) stream.scrollTop = stream.scrollHeight; }
             refreshNotifications();
         } catch { /* The next poll retries without losing the draft. */ }
-        finally { polling = false; }
+        finally { polling = false; if (queuedUpdate) { queuedUpdate = false; queueMicrotask(() => updates()); } }
     }
     composer.addEventListener('submit', async event => {
         event.preventDefault();
@@ -261,26 +264,31 @@ if (chat) {
         const files = composer.querySelector('input[type="file"]').files;
         if (files.length > 5 || [...files].some(file => file.size > 10 * 1024 * 1024)) { error.textContent = 'Choose up to 5 files, each no larger than 10 MB.'; error.hidden = false; return; }
         if (!composer.elements.body.value.trim() && !files.length) { error.textContent = 'Write a message or choose a file.'; error.hidden = false; return; }
-        sending = true; const submit = composer.querySelector('button'); submit.disabled = true; submit.textContent = 'Sending…';
+        sending = true; const submit = composer.querySelector('[type="submit"]'); submit.disabled = true;
         try {
             const response = await fetch(composer.action, { method: 'POST', body: new FormData(composer), headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content } });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(Object.values(result.errors || {}).flat()[0] || result.message || 'Could not send. Your draft is still here.');
             composer.reset(); composer.elements.client_token.value = result.token;
+            composer.querySelector('[data-selected-files]').hidden = true;
+            composer.elements.body.style.height = '';
             await updates(); stream.scrollTop = stream.scrollHeight;
         } catch (failure) { error.textContent = failure.message; error.hidden = false; }
-        finally { sending = false; submit.disabled = false; submit.textContent = 'Send'; }
+        finally { sending = false; submit.disabled = false; }
     });
     earlier.addEventListener('click', () => updates(stream.querySelector('[data-message-id]')?.dataset.messageId));
     window.addEventListener('beforeunload', event => { if (composer.elements.body.value.trim() || composer.querySelector('input[type="file"]').files.length) { event.preventDefault(); event.returnValue = ''; } });
-    setInterval(() => updates(), 5000);
+    setInterval(() => { if (!window.staffRealtimeConnected) updates(); }, 5000);
+    document.addEventListener('staff:realtime', event => { if (event.detail.kind === 'message' && chat.dataset.updates.includes(`/messages/${event.detail.data.conversation_id}/`)) updates(); });
+    document.addEventListener('staff:reconnected', () => updates());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) updates(); });
     stream.scrollTop = stream.scrollHeight;
 }
 
 const peopleSearch = document.querySelector('[data-people-search]');
 peopleSearch?.addEventListener('input', () => {
-    const term = peopleSearch.value.toLocaleLowerCase();
-    document.querySelectorAll('.people-picker label').forEach(label => { label.hidden = !label.textContent.toLocaleLowerCase().includes(term); });
+    const term = peopleSearch.value.trim().toLocaleLowerCase();
+    document.querySelectorAll('.people-picker label').forEach(label => { label.hidden = !(label.dataset.personSearch || label.textContent.toLocaleLowerCase()).includes(term); });
 });
 const conversationForm = document.querySelector('.new-conversation form');
 conversationForm?.addEventListener('change', event => {
@@ -289,6 +297,8 @@ conversationForm?.addEventListener('change', event => {
     if (direct && event.target.matches('input[name="participants[]"]') && event.target.checked) members.forEach(input => { if (input !== event.target) input.checked = false; });
     if (direct && event.target.name === 'type') { let kept = false; members.forEach(input => { if (input.checked) { input.checked = !kept; kept = true; } }); }
     conversationForm.elements.name.required = !direct;
+    conversationForm.querySelector('[data-group-name]').hidden = direct;
+    conversationForm.querySelector('[data-picker-hint]').textContent = direct ? 'Select one colleague for a direct message.' : 'Select colleagues to join your group. Everyone in the group can send messages.';
 });
 
 
@@ -379,3 +389,84 @@ if (liveClock) {
     setInterval(tick, 1000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 }
+
+
+const newChatDialog = document.querySelector('[data-new-chat-dialog]');
+document.querySelectorAll('[data-new-chat]').forEach(button => button.addEventListener('click', () => newChatDialog.showModal()));
+document.querySelector('[data-close-chat]')?.addEventListener('click', () => newChatDialog.close());
+newChatDialog?.addEventListener('click', event => { if (event.target === newChatDialog && (event.offsetX < 0 || event.offsetY < 0 || event.offsetX > newChatDialog.clientWidth || event.offsetY > newChatDialog.clientHeight)) newChatDialog.close(); });
+if (newChatDialog?.hasAttribute('data-show-errors')) newChatDialog.showModal();
+document.querySelector('[data-chat-search]')?.addEventListener('input', event => {
+    const term = event.target.value.trim().toLocaleLowerCase();
+    document.querySelectorAll('[data-chat-label]').forEach(item => { item.hidden = !item.dataset.chatLabel.includes(term); });
+});
+const messageComposer = document.querySelector('[data-message-form]');
+messageComposer?.querySelector('textarea').addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && !mobileLayout.matches) { event.preventDefault(); messageComposer.requestSubmit(); }
+});
+messageComposer?.querySelector('textarea').addEventListener('input', event => { event.target.style.height = 'auto'; event.target.style.height = `${Math.min(140, event.target.scrollHeight)}px`; });
+messageComposer?.querySelector('input[type="file"]').addEventListener('change', event => {
+    const preview = messageComposer.querySelector('[data-selected-files]');
+    preview.textContent = [...event.target.files].map(file => file.name).join(' · ');
+    preview.hidden = !event.target.files.length;
+});
+
+import "./communication.js";
+
+const messengerLayout = document.querySelector('.messenger');
+if (messengerLayout) {
+    const fitMessenger = () => { messengerLayout.style.height = `${Math.max(280, (window.visualViewport?.height || innerHeight) - document.querySelector('.app-nav').getBoundingClientRect().height)}px`; };
+    new ResizeObserver(fitMessenger).observe(document.querySelector('.app-nav'));
+    window.visualViewport?.addEventListener('resize', fitMessenger);
+    window.addEventListener('resize', fitMessenger);
+    fitMessenger();
+}
+
+const inboxPanel = document.querySelector('[data-inbox-updates]');
+if (inboxPanel) {
+    let inboxPending = false;
+    let inboxQueued = false;
+    async function refreshInbox() {
+        if (document.hidden) return;
+        if (inboxPending) { inboxQueued = true; return; }
+        inboxPending = true;
+        try {
+            const response = await fetch(inboxPanel.dataset.inboxUpdates, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+            if (!response.ok) return;
+            const result = await response.json();
+            if (!result.conversations.length) return;
+            const fragment = document.createDocumentFragment();
+            const term = inboxPanel.querySelector('[data-chat-search]').value.trim().toLocaleLowerCase();
+            for (const item of result.conversations) {
+                const link = document.createElement('a'); link.className = 'chat-list-item'; link.href = item.url; link.dataset.chatLabel = item.label.toLocaleLowerCase(); link.hidden = !link.dataset.chatLabel.includes(term);
+                if (String(item.id) === inboxPanel.dataset.selectedConversation) { link.classList.add('selected'); link.setAttribute('aria-current', 'page'); }
+                const avatar = document.createElement('span'); avatar.className = 'chat-avatar';
+                if (item.avatar) { const photo = document.createElement('img'); photo.src = item.avatar; photo.alt = ''; avatar.append(photo); }
+                else avatar.textContent = item.label.slice(0, 1);
+                if (item.peer_id) { const dot = document.createElement('i'); dot.dataset.onlineDot = item.peer_id; dot.hidden = !document.querySelector(`[data-online-dot="${item.peer_id}"]:not([hidden])`); avatar.append(dot); }
+                const copy = document.createElement('span'); copy.className = 'chat-list-copy';
+                const top = document.createElement('span'); top.className = 'chat-list-top';
+                const title = document.createElement('strong'); title.textContent = item.label;
+                const time = document.createElement('time'); time.textContent = item.time || ''; top.append(title, time);
+                const bottom = document.createElement('span'); bottom.className = 'chat-list-bottom';
+                const preview = document.createElement('span'); preview.textContent = item.preview; bottom.append(preview);
+                if (item.unread) { const badge = document.createElement('b'); badge.className = 'chat-unread'; badge.textContent = item.unread; bottom.append(badge); }
+                copy.append(top, bottom); link.append(avatar, copy); fragment.append(link);
+            }
+            inboxPanel.querySelector('[data-chat-list]').replaceChildren(fragment);
+        } catch { /* Retry on the next poll without interrupting the open chat. */ }
+        finally { inboxPending = false; if (inboxQueued) { inboxQueued = false; queueMicrotask(refreshInbox); } }
+    }
+    setInterval(() => { if (!window.staffRealtimeConnected) refreshInbox(); }, 8000);
+    document.addEventListener('staff:realtime', event => { if (['message', 'conversation'].includes(event.detail.kind)) { refreshInbox(); refreshNotifications(); } });
+    document.addEventListener('staff:reconnected', () => refreshInbox());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshInbox(); });
+}
+
+/**
+ * Echo exposes an expressive API for subscribing to channels and listening
+ * for events that are broadcast by Laravel. Echo and event broadcasting
+ * allow your team to quickly build robust real-time web applications.
+ */
+
+import './echo.js';

@@ -7,6 +7,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -48,6 +49,7 @@ class AuthController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        Cache::forget('staff-online:'.$request->user()->id);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

@@ -11,5 +11,9 @@
     "laravel-vite-plugin": "^3.1",
     "vite": "^8.0.0"
   },
-  "name": "agronat-laravel-board"
+  "name": "agronat-laravel-board",
+  "dependencies": {
+    "laravel-echo": "^2.6.5",
+    "pusher-js": "^8.6.0"
+  }
 }

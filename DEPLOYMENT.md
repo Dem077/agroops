@@ -170,3 +170,48 @@ Before releases, record the deployed Git SHA and take a backup. Build new assets
 11. The isolated PostgreSQL test suite and production asset build pass.
 
 Official deployment guidance: https://laravel.com/php/docs/13.x/deployment
+
+
+## Staff voice calls
+
+Voice calls use browser WebRTC audio. PostgreSQL holds participant-only signaling data; audio travels directly between the two browsers or through your configured TURN relay and is not recorded by this app. Only approved, active staff may call. Both staff must keep the app open; presence expires after 70 seconds without a heartbeat. Ringing calls expire after 45 seconds; abandoned active calls expire after 90 seconds without either participant's heartbeat. The app does not ring a closed mobile app or provide background push calling.
+
+Microphone access requires HTTPS on the company hostname (localhost is allowed for development). Plain HTTP over a local server IP cannot enable microphone access. Test microphone permission, answering, mute, hangup and mobile audio playback on two separate staff devices before rollout.
+
+For calls across networks or restrictive firewalls, set `WEBRTC_ICE_SERVERS` privately to a JSON array of company STUN/TURN settings. Example shape (replace every value):
+
+```dotenv
+WEBRTC_ICE_SERVERS='[{"urls":"stun:stun.company.example:3478"},{"urls":"turns:turn.company.example:5349","username":"staff-call-user","credential":"replace-privately"}]'
+```
+
+Do not commit relay credentials. These client relay credentials are necessarily delivered to authenticated browsers; use scoped TURN access and rotate credentials according to company policy. An empty array supports direct connections where the network permits them; it does not guarantee calling across different networks. After changing these settings, recreate app/scheduler containers or refresh Laravel's configuration cache for a conventional deployment.
+
+## Instant messaging with WebSockets
+
+Messaging uses Laravel Reverb and Laravel Echo. Each approved staff account authenticates a private `staff.{id}` channel for message/call updates and joins the authenticated `staff.online` presence channel. Updates are broadcast after the database transaction commits. Message text, attachments and call descriptions are retrieved through the existing authenticated membership-protected endpoints. Polling remains a fallback during a socket outage.
+
+Generate separate random `REVERB_APP_KEY` and `REVERB_APP_SECRET` values privately; the key is public to clients, while the secret must remain server-only. Set `BROADCAST_CONNECTION=reverb`. Docker Compose includes a persistent Reverb process on loopback port `8084`; run `docker compose up -d --build app reverb scheduler`. Laravel publishes internally to `reverb:8084`. Local browsers connect to `localhost:8084`.
+
+On the hosted company domain, set these public connection settings in `.env`:
+
+```dotenv
+REVERB_PUBLIC_HOST=warehouse.company.example
+REVERB_PUBLIC_PORT=443
+REVERB_PUBLIC_SCHEME=https
+REVERB_ALLOWED_ORIGINS=warehouse.company.example
+```
+
+Allowed origins are hostnames without schemes or ports. Keep Reverb's server-facing `REVERB_HOST`, `REVERB_PORT`, and `REVERB_SCHEME` set to the internal service address; Compose sets them for the app. Proxy the public WebSocket path through your HTTPS server (inside its existing server block):
+
+```nginx
+location /app/ {
+    proxy_pass http://127.0.0.1:8084;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "Upgrade";
+    proxy_set_header Host $host;
+    proxy_read_timeout 120s;
+}
+```
+
+Do not expose Reverb's server publishing API (`/apps/`) publicly. For a conventional PHP deployment, supervise `php artisan reverb:start --host=127.0.0.1 --port=8084` alongside the web app. Recreate containers or refresh the config cache/restart Reverb after environment changes. The client receives its public connection settings at runtime, so changing the public hostname does not require rebuilding JavaScript. The chat sidebar displays **Live** after its authenticated socket subscription succeeds.

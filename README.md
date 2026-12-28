@@ -1,6 +1,6 @@
 # AgroNAT Daily Activity Whiteboard
 
-A React/TypeScript board for Production, Operations, and Sales, with Appwrite authentication and persistence. Follow [DEPLOYMENT.md](DEPLOYMENT.md) for server setup and the DevOps handover.
+A React/TypeScript board for Production, Operations, and Sales, with Appwrite authentication and persistence. Follow [DEPLOYMENT.md](DEPLOYMENT.md) for server setup and the DevOps handover. The separate temporary cloud deployment is described in [VERCEL-BACKUP.md](VERCEL-BACKUP.md).
 
 ## Features
 

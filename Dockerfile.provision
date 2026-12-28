@@ -4,5 +4,6 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY scripts ./scripts
+COPY shared ./shared
 
 CMD ["node", "scripts/provision-appwrite.mjs"]

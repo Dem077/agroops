@@ -31,10 +31,12 @@ In the Appwrite Console:
 1. Create a dedicated project and record its project ID.
 2. Add a Web platform for the board's actual hostname, such as `board.company.example`. Register staging separately when applicable.
 3. Ensure email/password authentication is enabled. Staff enter short usernames in this app; it maps them to internal addresses such as `production@warehouse.local`. These are login identifiers, not real mailboxes.
-4. Create a server API key with the permissions needed by `scripts/provision-appwrite.mjs`: read/create users, databases, collections, and attributes. Use the scope names shown by your installed Appwrite version. Do not enable unrelated services.
+4. Create a server API key with the permissions needed by `scripts/provision-appwrite.mjs`: read/create users and read/write databases, collections, attributes, and documents (including migration of existing documents). Use the scope names shown by your installed Appwrite version. Do not enable unrelated services.
 5. Do not enable public account signup for this internal project. The app uses provisioned shared accounts.
 
 API key documentation: https://appwrite.io/docs/partners/project/api-keys
+
+Appwrite collection/document permissions: https://appwrite.io/docs/products/databases/vectorsdb/permissions
 
 ## 3. Check out the application and configure secrets
 
@@ -89,8 +91,12 @@ docker compose --profile setup run --rm --build provision
 This creates, when absent:
 
 - Database `warehouse`.
-- Collection `daily_boards`, with a required text attribute named `payload`.
+- Legacy collection `daily_boards`, retained read-only.
+- Collections `daily_boards_production`, `daily_boards_operations`, `daily_boards_sales`, and `daily_boards_meta`, each with a required text attribute named `payload`.
+- Collection-level write permissions for the owning department and admin. All four accounts can read every department. Only admin can write shared metadata. Document security is disabled so old or injected document ACLs cannot override these rules.
 - Accounts `admin`, `production`, `operations`, and `sales`.
+
+Provisioning also migrates existing daily boards and staff lists from the legacy collection into the new department collections. It keeps the legacy originals, never overwrites an existing target document, and closes direct writes to the legacy collection. Run provisioning before deploying this version of the frontend. During this change, older open clients will be unable to save; coordinate a short maintenance window and refresh them afterward.
 
 Provisioning waits for the payload attribute to become available. Existing accounts and passwords are left unchanged: changing a password in `.env` and re-running provisioning does **not** reset an existing account. Use Appwrite's user administration for password changes.
 
@@ -132,16 +138,16 @@ Perform these on the deployed hostname, using a disposable test date for board e
 
 1. Confirm the login page and supplied Agro National logo load.
 2. Sign in and sign out with all four accounts using the agreed credentials; check password Show/Hide.
-3. Confirm headings are Production, Operations, and Sales. Inventory, disposal, and warehouse cleaning belong to Operations.
+3. Confirm headings are Production, Operations, and Sales. Inventory, disposal, and warehouse cleaning belong to Operations. Sign in as each department: only its controls should be editable. Admin can edit all departments; Site and Duty lead are admin-only. Each department edits its own handover rows.
 4. Under each department, save a staff list. Refresh and verify names remain. Open another date and verify saved names populate its roster.
 5. Select attendance letters P/L/S/O/A and check totals. Add hourly assignments and wait for “All changes saved”.
 6. Refresh and use another browser/device to confirm saved data is available. Confirm earlier dates retain their entries.
-7. Check status dropdowns, stock number inputs, dates, and time pickers.
+7. Check status dropdowns, stock number inputs, dates, and time pickers. Production must show seven dated schedule groups from the selected board date. Add an arrival, refresh, and confirm it appears under its arrival date. Entries without dates or outside the week remain available separately.
 8. Test TV view on the real TV at its actual resolution and browser fullscreen. Confirm every section fits and text is readable. More staff rows can increase the board height and reduce the fitted text size.
 9. Restart the frontend and confirm login/data continue working. Check that Appwrite backups can be restored in a separate environment.
 10. Check browser developer tools for failed requests, mixed-content errors, cookie failures, and origin/platform errors.
 
-The build, account login, database read/write, and staff helper logic have been checked locally. Final browser/TV appearance and production-domain session behavior still require these deployment checks.
+The build, role/permission matrix against Appwrite, legacy migration helpers, and seven-day date logic have been checked locally. Run `npm test` for logic checks. Run `npm run test:permissions` with the private `.env` for integration checks: it creates and removes uniquely named test fixtures, checks read access, verifies authorized writes, and verifies cross-department create/update/delete requests are rejected, including attempts against broadly granted legacy document ACLs. Final browser/TV appearance and production-domain session behavior still require these deployment checks.
 
 ## 8. Updates and rollback
 
@@ -160,7 +166,7 @@ The app's Nginx serves hashed JS/CSS assets. After deployment, reload the browse
 
 ## 9. Data and backups
 
-Daily board documents use date IDs. Saved staff lists use `staff-production`, `staff-operations`, and `staff-sales` documents in the same collection. Staff lists are shared server data, not browser-local storage.
+Each department collection holds daily documents using date IDs and a `staff` document containing its staff names. The meta collection holds Site, Duty lead, and unassigned shared handover rows. Department-owned handovers are saved with their department. The legacy collection keeps the old whole-board and `staff-production`, `staff-operations`, and `staff-sales` documents as read-only migration sources. Staff lists are shared server data, not browser-local storage.
 
 A fresh deployment creates empty data. GitHub does not contain the current Appwrite users, staff lists, or daily entries. If the existing local data must move, arrange a supported Appwrite backup/export and restore/import separately; take care not to migrate unrelated data from the developer machine's shared local project.
 
@@ -168,14 +174,14 @@ Back up Appwrite's database, persistent storage, configuration, and recovery sec
 
 ## 10. Current application limits
 
-- All authenticated users in the Appwrite project can read and edit the shared collection. Department staff-management controls are restricted in the UI, but the backend does not enforce department-specific write access. Admin has shared board access; it is not a separate backend administration role. Use a dedicated project. Hosting configuration alone does not add department isolation.
+- Appwrite enforces department ownership through separate collections. Production, Operations, and Sales can write only their own collection; admin can write all four. All four accounts can view the full board. Do not add broad collection-level write grants or enable document security without reviewing the access model. User IDs must be exactly `admin`, `production`, `operations`, and `sales`; provisioning stops if an existing account uses a different ID.
 - Shared department accounts identify the department, not the individual editor.
-- Daily boards are saved as whole documents. Simultaneous edits can overwrite each other; there is no conflict-resolution or live synchronization. Coordinate editing if multiple devices are open.
+- Departments save separate daily documents, so a department save does not overwrite another department. Simultaneous edits within the same department (including admin edits to that department) can still overwrite one another; there is no conflict-resolution or live synchronization.
 - Staff lists load when the dashboard opens; other open dashboards need refreshing to see staff changes.
 - Removing staff from a saved list retains existing daily roster entries. Existing attendance and hourly assignments are preserved.
 - `warehouse` remains an internal data key/database name for compatibility; the displayed department name is Production.
 
-If strict department authorization, individual audit trails, or conflict-free concurrent editing are required, application changes are needed before treating those requirements as complete.
+Individual audit trails and conflict-free concurrent editing within a department require further application changes.
 
 ## Troubleshooting
 

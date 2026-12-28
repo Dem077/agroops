@@ -249,3 +249,19 @@ td input[type="date"], td input[type="time"], td input[type="datetime-local"] { 
 
 @media (min-width: 1101px) { .staff-management-slot { min-height: 43px; } }
 .tv-board .staff-management-slot { min-height: 43px; }
+
+input[readonly] { cursor: default; }
+td input[readonly], td select:disabled { background: #f6f8f6; color: #536c5e; opacity: 1; -webkit-text-fill-color: #536c5e; }
+.handover-access { margin: 5px 0; font-size: 10px; color: #687d72; }
+
+.forecast-days { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.forecast-day { border: 1px solid #cbd9d0; background: #fff; }
+.forecast-day-heading { display: flex; align-items: center; gap: 8px; padding: 5px 7px; background: #edf5ef; color: #17634b; font-size: 10px; }
+.forecast-day-heading strong { font-size: 11px; }
+.forecast-day-heading > span { margin-left: auto; font-size: 9px; }
+.forecast-add { border: 1px solid #b4cdbb; border-radius: 3px; padding: 3px 5px; background: #fff; color: #17634b; font-size: 9px; }
+.forecast-empty { margin: 0; padding: 6px 8px; font-size: 10px; color: #6c8174; }
+.forecast-other { margin-top: 8px; }
+
+.row-action-heading, .row-action { width: 22px; }
+.row-action button { width: 100%; border: 0; background: #fff3ef; color: #963e2c; font-size: 16px; min-height: 24px; }

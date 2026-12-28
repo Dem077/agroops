@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Account,
   AppwriteException,
   Client,
   Databases,
-  Permission,
-  Role,
 } from 'appwrite'
 import './App.css'
+import { forecastDates, scheduledDate } from './forecast'
+import { canEdit, collectionFor, departmentKeys, departmentTitles, handoverOwner, roleFor, roles, type AccountRole } from './access'
 import { includeStaff, parseStaff } from './staff'
 import { compatibleInputType, fieldControl } from './fieldControls'
 
@@ -79,25 +79,6 @@ function createBoard(date = localDate()): Board {
   }
 }
 
-// Move saved Warehouse modules into Operations when an older board is opened.
-function migrateBoardDepartments(board: Board): Board {
-  const warehouseTables = { ...board.warehouse.tables }
-  const operationsTables = { ...board.operations.tables }
-  for (const id of ['inventory', 'disposal', 'cleaning']) {
-    if (!operationsTables[id] && warehouseTables[id]) operationsTables[id] = warehouseTables[id]
-    delete warehouseTables[id]
-  }
-  return {
-    ...board,
-    warehouse: { ...board.warehouse, tables: warehouseTables },
-    operations: {
-      ...board.operations,
-      tables: operationsTables,
-      countedAt: board.operations.countedAt ?? board.warehouse.countedAt ?? '',
-    },
-  }
-}
-
 const attendanceLabels = ['Present (P)', 'Leave (L)', 'Sick (S)', 'Off (O)', 'Absent (A)']
 const departments = [
   { id: 'warehouse', number: '01', title: 'Production', strapline: 'Harvest · receive · forecast', color: 'warehouse' },
@@ -108,7 +89,7 @@ type DepartmentId = (typeof departments)[number]['id']
 
 const modules: Record<DepartmentId, { id: string; title: string; note?: string }[]> = {
   warehouse: [
-    { id: 'forecast', title: 'Harvest / inbound forecast', note: 'Next 7 days' },
+    { id: 'forecast', title: 'Seven-day harvest / arrivals schedule' },
   ],
   operations: [
     { id: 'inventory', title: 'Inventory update', note: 'Counted at' },
@@ -216,14 +197,21 @@ function EditableTable({
   label,
   className = '',
   staffNames,
+  readOnly = false,
+  fixedDepartment,
+  onRemoveRow,
 }: {
   value: Table
   onChange: (next: Table) => void
   label: string
   className?: string
   staffNames?: string[]
+  readOnly?: boolean
+  fixedDepartment?: string
+  onRemoveRow?: (rowIndex: number) => void
 }) {
   function updateCell(rowIndex: number, columnIndex: number, text: string) {
+    if (readOnly || (fixedDepartment && value.headers[columnIndex] === 'Department')) return
     const rows = value.rows.map((row, index) =>
       index === rowIndex ? row.map((cell, col) => (col === columnIndex ? text : cell)) : row,
     )
@@ -233,7 +221,7 @@ function EditableTable({
   return (
     <div className={`table-scroll ${className}`}>
       <table aria-label={label}>
-        <thead><tr>{value.headers.map((header, index) => <th key={`${header}-${index}`}>{header}</th>)}</tr></thead>
+        <thead><tr>{value.headers.map((header, index) => <th key={`${header}-${index}`}>{header}</th>)}{onRemoveRow && <th className="row-action-heading" aria-label="Remove arrival" />}</tr></thead>
         <tbody>
           {value.rows.map((row, rowIndex) => (
             <tr key={rowIndex}>
@@ -246,13 +234,13 @@ function EditableTable({
                 return (
                   <td key={`${header}-${columnIndex}`}>
                     {control.options ? (
-                      <select aria-label={accessibleLabel} title={control.options.find((option) => option.value === text)?.label ?? (text || 'Select an option')} value={text} onChange={(event) => updateCell(rowIndex, columnIndex, event.target.value)}>
+                      <select disabled={readOnly || Boolean(fixedDepartment && header === 'Department')} aria-label={accessibleLabel} title={control.options.find((option) => option.value === text)?.label ?? (text || 'Select an option')} value={text} onChange={(event) => updateCell(rowIndex, columnIndex, event.target.value)}>
                         <option value="">{header === 'Att.' ? '—' : 'Select…'}</option>
                         {text && !control.options.some((option) => option.value === text) && <option value={text}>{text}</option>}
                         {control.options.map((option) => <option key={option.value} value={option.value}>{header === 'Att.' ? option.value : option.label}</option>)}
                       </select>
                     ) : (
-                      <input aria-label={accessibleLabel} title={text || header}
+                      <input readOnly={readOnly} aria-label={accessibleLabel} title={text || header}
                         type={compatibleInputType(control.type, text)}
                         inputMode={control.type === 'number' ? 'decimal' : undefined}
                         min={control.min} step={control.type === 'number' ? 'any' : undefined}
@@ -262,12 +250,52 @@ function EditableTable({
                   </td>
                 )
               })}
+              {onRemoveRow && <td className="row-action"><button type="button" aria-label={`Remove ${label}, row ${rowIndex + 1}`} onClick={() => onRemoveRow(rowIndex)}>×</button></td>}
             </tr>
           ))}
         </tbody>
       </table>
     </div>
   )
+}
+
+function ForecastSchedule({ date, value, onChange, readOnly }: { date: string; value: Table; onChange: (next: Table) => void; readOnly: boolean }) {
+  const dates = forecastDates(date)
+  const entered = value.rows.map((row, index) => ({ row, index })).filter(({ row }) => row.some((cell) => cell.trim()))
+  const other = entered.filter(({ row }) => !dates.includes(scheduledDate(row)))
+  function editRows(indices: number[], rows: string[][], day?: string) {
+    if (readOnly) return
+    const next = value.rows.map((row) => [...row])
+    rows.forEach((row, index) => {
+      const entry = [...row]
+      if (day && !entry[4]) entry[4] = `${day}T08:00`
+      if (indices[index] !== undefined) next[indices[index]] = entry
+      else {
+        const empty = next.findIndex((candidate) => candidate.every((cell) => !cell.trim()))
+        if (empty >= 0) next[empty] = entry
+        else next.push(entry)
+      }
+    })
+    onChange({ ...value, rows: next })
+  }
+  return <section className="module forecast-schedule">
+    <ModuleHeading title="Seven-day harvest / arrivals schedule" note={`${dates[0]} → ${dates[6]}`} />
+    <div className="forecast-days">
+      {dates.map((day) => {
+        const matches = entered.filter(({ row }) => scheduledDate(row) === day)
+        const total = matches.reduce((sum, { row }) => sum + (Number(row[2]) || 0), 0)
+        const dayLabel = new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+        return <div className="forecast-day" key={day}>
+          <div className="forecast-day-heading"><strong>{dayLabel}</strong><span>{matches.length} arrivals · {total.toLocaleString()} kg</span>
+            {!readOnly && <button type="button" className="forecast-add" aria-label={`Add arrival for ${day}`} onClick={() => editRows([], [value.headers.map((_, index) => index === 4 ? `${day}T08:00` : '')], day)}>+ Add arrival</button>}
+          </div>
+          {matches.length ? <EditableTable value={{ ...value, rows: matches.map(({ row }) => row) }} readOnly={readOnly} label={`Arrivals ${day}`} onRemoveRow={readOnly ? undefined : (rowIndex) => onChange({ ...value, rows: value.rows.filter((_, index) => index !== matches[rowIndex].index) })} onChange={(next) => editRows(matches.map(({ index }) => index), next.rows, day)} /> : <p className="forecast-empty">No arrivals scheduled</p>}
+        </div>
+      })}
+    </div>
+    {other.length > 0 && <div className="forecast-other"><ModuleHeading title="Unscheduled / outside these seven days" /><EditableTable value={{ ...value, rows: other.map(({ row }) => row) }} readOnly={readOnly} label="Unscheduled or other arrivals" onRemoveRow={readOnly ? undefined : (rowIndex) => onChange({ ...value, rows: value.rows.filter((_, index) => index !== other[rowIndex].index) })} onChange={(next) => editRows(other.map(({ index }) => index), next.rows)} /></div>}
+    <p className="module-note">Seven days from the board date. Arrivals appear under their arrival date; harvest date is used when no arrival date is entered. Set the arrival date to move an entry.</p>
+  </section>
 }
 
 function Module({
@@ -279,6 +307,8 @@ function Module({
   noteValue,
   onNoteChange,
   departmentId,
+  boardDate,
+  readOnly = false,
 }: {
   id: string
   title: string
@@ -288,7 +318,10 @@ function Module({
   noteValue?: string
   onNoteChange?: (next: string) => void
   departmentId: DepartmentId
+  boardDate: string
+  readOnly?: boolean
 }) {
+  if (id === 'forecast' && value) return <ForecastSchedule date={boardDate} value={value} onChange={onChange} readOnly={readOnly} />
   if (id === 'metrics') {
     const sales = value
     return (
@@ -301,6 +334,7 @@ function Module({
               {index === 2 || index === 4 || index === 5 ? <small>{index === 5 ? 'Record the reason below' : 'Unique customers today'}</small> : null}
               <input
                 aria-label={label}
+                readOnly={readOnly}
                 type={compatibleInputType('number', sales?.rows[0]?.[index] ?? '')}
                 inputMode="decimal" min="0" step={index < 2 ? 'any' : '1'} placeholder="0"
                 value={sales?.rows[0]?.[index] ?? ''}
@@ -325,11 +359,11 @@ function Module({
         <div className="module-heading">
           <h3>{title}</h3>
           <label className="counted-at">Counted at
-            <input type={compatibleInputType('time', noteValue ?? '')} value={noteValue ?? ''} onChange={(event) => onNoteChange?.(event.target.value)} aria-label="Inventory counted at" />
+            <input readOnly={readOnly} type={compatibleInputType('time', noteValue ?? '')} value={noteValue ?? ''} onChange={(event) => onNoteChange?.(event.target.value)} aria-label="Inventory counted at" />
           </label>
         </div>
       ) : <ModuleHeading title={title} note={note} />}
-      <EditableTable value={value} onChange={onChange} label={title} />
+      <EditableTable value={value} onChange={onChange} label={title} readOnly={readOnly} />
       {moduleNotes[id] && <p className="module-note">{moduleNotes[id]}</p>}
     </section>
   )
@@ -341,7 +375,7 @@ function ModuleHeading({ title, note }: { title: string; note?: string }) {
 
 type StaffLists = Record<DepartmentId, string[]>
 const emptyStaff = (): StaffLists => ({ warehouse: [], operations: [], sales: [] })
-const staffDocumentId = (id: DepartmentId) => `staff-${id === 'warehouse' ? 'production' : id}`
+const staffDocumentId = 'staff'
 
 function StaffEditor({ names, title, onSave }: { names: string[]; title: string; onSave: (names: string[]) => Promise<void> }) {
   const [text, setText] = useState(names.join('\n'))
@@ -397,7 +431,7 @@ function Dashboard({
     let active = true
     Promise.all(departments.map(async ({ id }) => {
       try {
-        const document = await databases.getDocument(databaseId, collectionId, staffDocumentId(id))
+        const document = await databases.getDocument(databaseId, collectionFor(collectionId, roleFor(id)), staffDocumentId)
         const names: unknown = JSON.parse(String(document.payload))
         if (!Array.isArray(names) || !names.every((name) => typeof name === 'string')) throw new Error('Invalid saved staff list')
         return [id, parseStaff(names.join('\n'))] as const
@@ -416,8 +450,12 @@ function Dashboard({
   }, [])
 
   const [board, setBoard] = useState<Board>(() => createBoard())
+  const currentBoard = useRef(board)
+  useLayoutEffect(() => { currentBoard.current = board }, [board])
   const [loadedDate, setLoadedDate] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
+  const dirtyScopes = useRef(new Set<AccountRole | 'meta'>())
+  const editRevision = useRef(0)
   const [status, setStatus] = useState<Status>('loading')
   const [saveError, setSaveError] = useState('')
   const [updatedAt, setUpdatedAt] = useState('')
@@ -432,51 +470,61 @@ function Dashboard({
       for (const { id } of departments) next[id] = { ...next[id], roster: { ...next[id].roster, rows: includeStaff(next[id].roster.rows, staffRef.current[id], next[id].roster.headers.length) } }
       return next
     }
-    databases.getDocument(databaseId, collectionId, boardId)
-      .then((document) => {
-        if (!active) return
-        const parsed = JSON.parse(String(document.payload)) as Board
-        setBoard(withStaff(migrateBoardDepartments({ ...createBoard(requestedDate), ...parsed, date: requestedDate })))
-        setDirty(false)
-        setUpdatedAt(document.$updatedAt)
-        setStatus('saved')
-        setLoadedDate(requestedDate)
-      })
-      .catch((cause: unknown) => {
-        if (!active) return
-        if (cause instanceof AppwriteException && cause.code === 404) {
-          setBoard(withStaff(createBoard(requestedDate)))
-          setDirty(false)
-          setStatus('saved')
-          setLoadedDate(requestedDate)
-          return
-        }
-        setStatus('error')
-        setSaveError(cause instanceof Error ? cause.message : 'Could not load this day’s board.')
-      })
+    Promise.all([...roles, 'meta' as const].map(async (role) => {
+      try {
+        const document = await databases.getDocument(databaseId, collectionFor(collectionId, role), requestedDate)
+        return { role, payload: JSON.parse(String(document.payload)), updatedAt: document.$updatedAt }
+      } catch (error) {
+        if (error instanceof AppwriteException && error.code === 404) return { role, payload: null, updatedAt: '' }
+        throw error
+      }
+    })).then((documents) => {
+      if (!active) return
+      const next = createBoard(requestedDate)
+      const handoverRows: string[][] = []
+      for (const { role, payload } of documents) {
+        if (!payload) continue
+        if (role === 'meta') { next.site = payload.site ?? ''; next.dutyLead = payload.dutyLead ?? '' }
+        else { const key = departmentKeys[role]; next[key] = { ...next[key], ...payload } }
+        handoverRows.push(...(payload.handoverRows ?? []).map((row: string[]) => role === 'meta' ? row : [departmentTitles[role], ...row.slice(1)]))
+      }
+      next.handovers.rows = handoverRows.length ? handoverRows : next.handovers.rows
+      setBoard(withStaff(next))
+      dirtyScopes.current.clear()
+      setDirty(false)
+      setUpdatedAt(documents.map((document) => document.updatedAt).sort().at(-1) ?? '')
+      setStatus('saved')
+      setLoadedDate(requestedDate)
+      setSaveError('')
+    }).catch((cause: unknown) => {
+      if (!active) return
+      setStatus('error')
+      setSaveError(cause instanceof Error ? cause.message : 'Could not load this day’s board.')
+    })
     return () => { active = false }
   }, [boardId, staffReady])
 
   useEffect(() => {
     if (loadedDate !== boardId || !dirty) return
     const timer = window.setTimeout(async () => {
+      const revision = editRevision.current
       try {
-        const payload = JSON.stringify(board)
-        try {
-          const saved = await databases.updateDocument(databaseId, collectionId, boardId, { payload })
-          setUpdatedAt(saved.$updatedAt)
-        } catch (cause) {
-          if (!(cause instanceof AppwriteException) || cause.code !== 404) throw cause
-          const saved = await databases.createDocument(
-            databaseId,
-            collectionId,
-            boardId,
-            { payload },
-            [Permission.read(Role.users()), Permission.update(Role.users()), Permission.delete(Role.users())],
-          )
+        for (const role of [...dirtyScopes.current]) {
+          if (!canEdit(user.$id, role)) throw new Error('You can only update your own department.')
+          const handoverRows = board.handovers.rows.filter((row) => role === 'meta' ? !handoverOwner(row) : handoverOwner(row) === role)
+          const payload = JSON.stringify(role === 'meta'
+            ? { site: board.site, dutyLead: board.dutyLead, handoverRows }
+            : { ...board[departmentKeys[role]], handoverRows })
+          const target = collectionFor(collectionId, role)
+          let saved
+          try { saved = await databases.updateDocument(databaseId, target, boardId, { payload }) }
+          catch (cause) {
+            if (!(cause instanceof AppwriteException) || cause.code !== 404) throw cause
+            saved = await databases.createDocument(databaseId, target, boardId, { payload }, [])
+          }
           setUpdatedAt(saved.$updatedAt)
         }
-        setDirty(false)
+        if (editRevision.current === revision) { dirtyScopes.current.clear(); setDirty(false) }
         setStatus('saved')
         setSaveError('')
       } catch (cause) {
@@ -485,20 +533,34 @@ function Dashboard({
       }
     }, 600)
     return () => window.clearTimeout(timer)
-  }, [board, boardId, dirty, loadedDate])
+  }, [board, boardId, dirty, loadedDate, user.$id])
 
   const updateBoard = useCallback((update: (current: Board) => Board) => {
-    setBoard(update)
-    setDirty(true)
-  }, [])
+    const current = currentBoard.current
+    const next = update(current)
+    const changed = new Set<AccountRole | 'meta'>()
+    for (const role of roles) {
+      const key = departmentKeys[role]
+      if (next[key] !== current[key] || JSON.stringify(next.handovers.rows.filter((row) => handoverOwner(row) === role)) !== JSON.stringify(current.handovers.rows.filter((row) => handoverOwner(row) === role))) changed.add(role)
+    }
+    if (next.site !== current.site || next.dutyLead !== current.dutyLead || JSON.stringify(next.handovers.rows.filter((row) => !handoverOwner(row))) !== JSON.stringify(current.handovers.rows.filter((row) => !handoverOwner(row)))) changed.add('meta')
+    if ([...changed].some((role) => !canEdit(user.$id, role))) return
+    for (const role of changed) dirtyScopes.current.add(role)
+    if (changed.size) { editRevision.current++; setDirty(true) }
+    currentBoard.current = next
+    setBoard(next)
+  }, [user.$id])
 
   async function saveStaff(id: DepartmentId, names: string[]) {
+    const role = roleFor(id)
+    if (!canEdit(user.$id, role)) throw new Error('You can only manage your own department staff.')
+    const target = collectionFor(collectionId, role)
     const payload = JSON.stringify(names)
     try {
-      await databases.updateDocument(databaseId, collectionId, staffDocumentId(id), { payload })
+      await databases.updateDocument(databaseId, target, staffDocumentId, { payload })
     } catch (error) {
       if (!(error instanceof AppwriteException) || error.code !== 404) throw error
-      await databases.createDocument(databaseId, collectionId, staffDocumentId(id), { payload }, [Permission.read(Role.users()), Permission.update(Role.users()), Permission.delete(Role.users())])
+      await databases.createDocument(databaseId, target, staffDocumentId, { payload }, [])
     }
     const lists = { ...staffRef.current, [id]: names }
     staffRef.current = lists
@@ -531,12 +593,12 @@ function Dashboard({
         </div>
         <div className="header-right">
           <div className="board-meta">
-            <label>Date<input type="date" value={board.date} onChange={(event) => {
+            <label>Date<input disabled={dirty} type="date" value={board.date} onChange={(event) => {
               const date = event.target.value
-              if (date) updateBoard((current) => ({ ...current, date }))
+              if (date && !dirty) { setBoard((current) => ({ ...current, date })); setLoadedDate(null) }
             }} /></label>
-            <label>Site<input value={board.site} onChange={(event) => updateBoard((current) => ({ ...current, site: event.target.value }))} placeholder="Enter site" /></label>
-            <label>Duty lead<input value={board.dutyLead} onChange={(event) => updateBoard((current) => ({ ...current, dutyLead: event.target.value }))} placeholder="Name" /></label>
+            <label>Site<input readOnly={user.$id !== 'admin' || loadedDate !== boardId} value={board.site} onChange={(event) => updateBoard((current) => ({ ...current, site: event.target.value }))} placeholder="Enter site" /></label>
+            <label>Duty lead<input readOnly={user.$id !== 'admin' || loadedDate !== boardId} value={board.dutyLead} onChange={(event) => updateBoard((current) => ({ ...current, dutyLead: event.target.value }))} placeholder="Name" /></label>
             <div className="updated-meta">
               <span>Updated at</span>
               <strong>{updatedAt ? new Date(updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}</strong>
@@ -569,12 +631,13 @@ function Dashboard({
         {departments.map((item) => {
           const data = board[item.id]
           const counts = attendanceCounts(data.roster)
+          const editable = canEdit(user.$id, roleFor(item.id)) && loadedDate === boardId
           return (
             <section className={`department ${item.color}`} id={item.id} key={item.id}>
               <div className="department-heading">
                 <span className="department-number">{item.number}</span>
                 <h2>{item.title}</h2>
-                <span className="department-strapline">{item.strapline}</span>
+                <span className="department-strapline">{editable ? item.strapline : 'View only'}</span>
               </div>
               <div className="attendance-summary">
                 <div className="attendance-card total"><b>Total roster</b><strong>{counts.total}</strong></div>
@@ -583,13 +646,14 @@ function Dashboard({
                 ))}
               </div>
               <div className="staff-management-slot">
-              {staffReady && (user.$id === 'admin' || user.$id === (item.id === 'warehouse' ? 'production' : item.id)) && <StaffEditor key={`${item.id}-${staffLists[item.id].join('|')}`} names={staffLists[item.id].length ? staffLists[item.id] : data.roster.rows.map((row) => row[0]).filter(Boolean)} title={item.title} onSave={(names) => saveStaff(item.id, names)} />}
+              {staffReady && editable && <StaffEditor key={`${item.id}-${staffLists[item.id].join('|')}`} names={staffLists[item.id].length ? staffLists[item.id] : data.roster.rows.map((row) => row[0]).filter(Boolean)} title={item.title} onSave={(names) => saveStaff(item.id, names)} />}
               </div>
               <ModuleHeading title="Staff / hourly assignments" note="Task + location / job ref." />
               <EditableTable
                 value={data.roster}
                 onChange={(roster) => updateBoard((current) => ({ ...current, [item.id]: { ...current[item.id], roster } }))}
                 label={`${item.title} staff and hourly assignments`}
+                readOnly={!editable}
                 staffNames={staffLists[item.id]}
                 className="roster-table"
               />
@@ -599,6 +663,8 @@ function Dashboard({
                     key={module.id}
                     {...module}
                     departmentId={item.id}
+                    boardDate={board.date}
+                    readOnly={!editable}
                     value={module.id === 'metrics' ? { headers: [], rows: [data.metrics ?? []] } : data.tables[module.id]}
                     noteValue={module.id === 'inventory' ? data.countedAt : undefined}
                     onNoteChange={module.id === 'inventory' ? (countedAt) => updateBoard((current) => ({
@@ -618,11 +684,23 @@ function Dashboard({
       </div>
       <section className="handover-section" id="handover">
         <ModuleHeading title="Handover / blockers / next-day actions" note="Complete before 15:00" />
-        <EditableTable
+        {user.$id === 'admin' ? <EditableTable
           value={board.handovers}
+          readOnly={loadedDate !== boardId}
           onChange={(handovers) => updateBoard((current) => ({ ...current, handovers }))}
           label="Handover, blockers, and next-day actions"
-        />
+        /> : roles.includes(user.$id as AccountRole) ? (() => {
+          const role = user.$id as AccountRole
+          const ownRows = board.handovers.rows.filter((row) => handoverOwner(row) === role)
+          const ownTable = { ...board.handovers, rows: ownRows.length ? ownRows : Array.from({ length: 2 }, () => board.handovers.headers.map((_, index) => index === 0 ? departmentTitles[role] : '')) }
+          return <>
+            <p className="handover-access">Update your department’s handover below. Other departments’ handovers are view only.</p>
+            <EditableTable value={ownTable} fixedDepartment={departmentTitles[role]} readOnly={loadedDate !== boardId}
+              onChange={(handovers) => updateBoard((current) => ({ ...current, handovers: { ...current.handovers, rows: [...current.handovers.rows.filter((row) => handoverOwner(row) !== role), ...handovers.rows] } }))}
+              label={`${departmentTitles[role]} handover`} />
+            {board.handovers.rows.some((row) => handoverOwner(row) !== role && row.some(Boolean)) && <EditableTable value={{ ...board.handovers, rows: board.handovers.rows.filter((row) => handoverOwner(row) !== role && row.some(Boolean)) }} onChange={() => {}} readOnly label="Other department handovers" />}
+          </>
+        })() : null}
       </section>
       <footer className="page-footer">
         <span><b>ATTENDANCE</b> P Present · L Leave · S Sick · O Off · A Absent</span>

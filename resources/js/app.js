@@ -111,6 +111,16 @@ function updateAttendance(section) {
     Object.entries(counts).forEach(([key, value]) => { const node = section.querySelector(`[data-count="${key}"]`); if (node) node.textContent = value; });
 }
 
+document.querySelectorAll('[data-plan-day]').forEach(button => button.addEventListener('click', () => {
+    const form = button.closest('form');
+    const editor = form.querySelector('.production-event-editor');
+    editor.open = true;
+    const forecast = editor.querySelector('[data-forecast]');
+    selectForecastDay(forecast, button.dataset.planDay);
+    editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    forecast.querySelector(`[data-add-arrival="${button.dataset.planDay}"]`)?.focus({ preventScroll: true });
+}));
+
 function selectForecastDay(section, date) {
     section.querySelectorAll('[data-forecast-select]').forEach(button => {
         const selected = button.dataset.forecastSelect === date;
@@ -153,7 +163,7 @@ function updateWorkForecast(section) {
                 event.append(badge, crop, detail); container.append(event);
             });
         });
-        if (!container.children.length) { const empty = document.createElement('p'); empty.className = 'work-day-empty'; empty.textContent = 'No work scheduled'; container.append(empty); }
+        if (!container.children.length) { const empty = document.createElement('p'); empty.className = 'work-day-empty'; empty.textContent = 'No harvests or arrivals scheduled'; container.append(empty); }
     });
 }
 

@@ -163,7 +163,7 @@ class WarehouseTest extends TestCase
         $this->assertSame('2026-12-30', BoardSchema::scheduledDate($data['tables']['forecast']['rows'][0]));
     }
 
-    public function test_production_calendar_shares_notes_and_handover_without_showing_attendance(): void
+    public function test_production_calendar_shares_notes_and_shows_staff_schedule_without_handover(): void
     {
         $date = today()->format('Y-m-d');
         $data = BoardSchema::empty('production');
@@ -171,12 +171,12 @@ class WarehouseTest extends TestCase
         $data['roster']['rows'][0] = ['Retained attendance', 'P', 'Saved assignment', '', '', '', '', '', ''];
         $data['handoverRows'][0] = ['Production', 'Confirm boat booking', 'Planner', 'Tomorrow 08:00', 'To do'];
         $this->actingAs($this->user('production'))->putJson("/boards/$date/production", ['version' => 0, 'data' => $data])->assertOk();
-        $this->get('/production')->assertOk()->assertSee('Production handover')->assertSee('Confirm boat booking')
-            ->assertSee('Upcoming work')->assertDontSee('Staff &amp; hourly assignments', false)->assertDontSee('attendance-summary', false);
+        $this->get('/production')->assertOk()->assertDontSee('Production handover')->assertSee('Daily staff schedule')
+            ->assertSee('Seven-day calendar')->assertSee('Saved assignment')->assertDontSee('attendance-summary', false);
         $this->assertSame($data['roster']['rows'], DepartmentBoard::first()->data['roster']['rows']);
 
         $this->actingAs($this->user('sales'))->get('/')->assertOk()->assertSee($data['note'])->assertSee('/production');
-        $this->get('/production')->assertOk()->assertSee($data['note'])->assertSee('Confirm boat booking')
+        $this->get('/production')->assertOk()->assertSee($data['note'])->assertDontSee('Production handover')
             ->assertDontSee('name="data[note]"', false);
         $this->putJson("/boards/$date/production", ['version' => 1, 'data' => $data])->assertForbidden();
         $this->actingAs($this->user('admin'))->get('/production')->assertOk()->assertSee('name="data[note]"', false);

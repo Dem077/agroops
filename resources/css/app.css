@@ -1314,3 +1314,30 @@ body.is-tv .app-nav { display:none; }
  .work-day-empty { margin:4px 0; }
  .production-shared-update { flex-direction:column; align-items:start; gap:12px; }
 }
+/* All seven days show their work before the daily schedule. */
+.dashboard-board[data-production-calendar] .production-agenda { order:-3; }
+.dashboard-board[data-production-calendar] .warehouse .roster-module { order:-2; grid-column:1/-1; }
+.production-agenda > header { margin:0 0 16px; }
+.production-agenda > header h2 { font-size:20px; }
+.production-agenda > header p { margin:5px 0 0; font-size:12px; color:#789082; }
+.work-forecast-day { display:flex; flex-direction:column; min-height:175px; padding:12px 10px; }
+.work-forecast-day h3 { border-bottom:1px solid #e1eae4; padding-bottom:12px; margin-bottom:5px; }
+.work-forecast-day.is-today { border-color:#4a9370; background:#f2f8f4; }
+.work-forecast-day > [data-work-events] { flex:1; }
+.work-day-empty { line-height:1.6; }
+.calendar-add-event { border:0; background:#edf5ef; color:#256b4e; border-radius:18px; padding:9px 4px; margin-top:12px; font-size:11px; cursor:pointer; }
+.production-event-editor { min-width:0; border:1px solid #dce7df; border-radius:14px; background:white; }
+.production-event-editor > summary { cursor:pointer; padding:16px; font-size:14px; font-weight:600; color:#286c50; }
+.production-event-editor .forecast-schedule { border:0; }
+.production-event-editor[open] > summary { border-bottom:1px solid #e2eae5; }
+@media(max-width:767px) {
+ .production-agenda > header { align-items:start; gap:10px; }
+ .production-agenda > header h2 { font-size:19px; }
+ .production-agenda > header > span { max-width:100px; text-align:right; line-height:1.5; }
+ .work-forecast-day { display:grid; grid-template-columns:78px minmax(0,1fr); min-height:100px; padding:14px; gap:10px; }
+ .work-forecast-day h3 { border:0; padding:4px 0; margin:0; font-size:13px; }
+ .calendar-add-event { grid-column:2; justify-self:start; margin:0; padding:8px 12px; }
+ .dashboard-board[data-production-calendar] .roster-module .module-heading { flex-wrap:wrap; }
+ .dashboard-board[data-production-calendar] .roster-module .module-heading > span { display:block; font-size:11px; }
+ .dashboard-board[data-production-calendar] .forecast-schedule input,.dashboard-board[data-production-calendar] .forecast-schedule select,.production-note textarea { font-size:16px; }
+}

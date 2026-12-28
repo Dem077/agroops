@@ -27,6 +27,7 @@ if (context?.dataset.realtimeEnabled === 'true') {
         .error(() => connectionStatus(false));
     const online = new Set();
     const publishOnline = () => document.dispatchEvent(new CustomEvent('staff:presence', { detail: [...online] }));
+    document.addEventListener('staff:refresh-presence', publishOnline);
     echo.join('staff.online')
         .here(users => { online.clear(); users.forEach(user => online.add(Number(user.id))); publishOnline(); })
         .joining(user => { online.add(Number(user.id)); publishOnline(); })

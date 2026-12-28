@@ -42,6 +42,7 @@ if (communication) {
         document.querySelectorAll('[data-call-user]').forEach(node => { node.disabled = !online.has(Number(node.dataset.callUser)); node.title = node.disabled ? 'Colleague is offline' : 'Start voice call'; });
     }
     document.addEventListener('staff:presence', event => applyOnline(event.detail));
+    document.addEventListener('staff:refresh-presence', () => { if (!window.staffRealtimeConnected) presence(); });
     document.addEventListener('staff:realtime', event => { if (event.detail.kind === 'call') { clearTimeout(pollTimer); poll(); } });
     document.addEventListener('staff:reconnected', () => { presence(); clearTimeout(pollTimer); poll(); });
     function show(call) {

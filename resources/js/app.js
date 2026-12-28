@@ -470,3 +470,80 @@ if (inboxPanel) {
  */
 
 import './echo.js';
+
+const phonebook = document.querySelector('[data-phonebook]');
+if (phonebook) {
+    const form = phonebook.querySelector('[data-directory-search]');
+    const results = phonebook.querySelector('[data-directory-results]');
+    const query = form.elements.q;
+    const department = form.elements.department;
+    const error = phonebook.querySelector('[data-directory-error]');
+    let searchTimer, controller, revision = 0;
+    function searchUrl() {
+        const url = new URL(form.action, location.origin);
+        if (query.value.trim()) url.searchParams.set('q', query.value.trim());
+        if (department.value) url.searchParams.set('department', department.value);
+        if (form.elements.letter.value) url.searchParams.set('letter', form.elements.letter.value);
+        return url;
+    }
+    async function loadContacts(url, push = false, syncHistory = true, scroll = false) {
+        clearTimeout(searchTimer);
+        if (results.querySelector('form[data-contact-dirty="true"]')) {
+            error.textContent = 'Save your contact changes before searching or changing pages.'; error.hidden = false; return;
+        }
+        const current = ++revision;
+        controller?.abort(); controller = new AbortController();
+        results.setAttribute('aria-busy', 'true'); error.hidden = true;
+        try {
+            const response = await fetch(url, { signal: controller.signal, credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'text/html', 'X-Directory-Partial': '1' } });
+            if (!response.ok) throw new Error('Could not load contacts. Please try again.');
+            const html = await response.text();
+            if (current !== revision) return;
+            const documentFragment = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-directory-fragment]');
+            if (!documentFragment) throw new Error('Your session may have expired. Refresh the page and sign in again.');
+            results.replaceChildren(...documentFragment.childNodes);
+            if (syncHistory) history[push ? 'pushState' : 'replaceState'](null, '', url.pathname + url.search);
+            phonebook.querySelectorAll('[data-directory-scope]').forEach(link => {
+                if (link.dataset.directoryScope === (url.searchParams.get('department') || '')) link.setAttribute('aria-current', 'page');
+                else link.removeAttribute('aria-current');
+            });
+            phonebook.querySelectorAll('[data-directory-letter]').forEach(link => {
+                const active = link.dataset.directoryLetter === url.searchParams.get('letter');
+                if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+                const letterUrl = new URL(link.href);
+                if (url.searchParams.get('department')) letterUrl.searchParams.set('department', url.searchParams.get('department')); else letterUrl.searchParams.delete('department');
+                link.href = letterUrl;
+            });
+            document.dispatchEvent(new CustomEvent('staff:refresh-presence'));
+            if (scroll) phonebook.querySelector('.phonebook-tools').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (failure) {
+            if (failure.name !== 'AbortError' && current === revision) { error.textContent = failure.message; error.hidden = false; }
+        } finally { if (current === revision) results.setAttribute('aria-busy', 'false'); }
+    }
+    query.addEventListener('input', event => {
+        if (event.isComposing) return;
+        form.elements.letter.value = '';
+        clearTimeout(searchTimer); controller?.abort(); revision++;
+        searchTimer = setTimeout(() => loadContacts(searchUrl()), 200);
+    });
+    query.addEventListener('compositionend', () => { form.elements.letter.value = ''; clearTimeout(searchTimer); searchTimer = setTimeout(() => loadContacts(searchUrl()), 200); });
+    department.addEventListener('change', () => loadContacts(searchUrl()));
+    form.addEventListener('submit', event => { event.preventDefault(); loadContacts(searchUrl()); });
+    phonebook.querySelector('[data-directory-clear]').addEventListener('click', () => { query.value = ''; form.elements.letter.value = ''; loadContacts(searchUrl()); query.focus(); });
+    phonebook.addEventListener('click', event => {
+        const link = event.target.closest('[data-directory-pagination] a, [data-directory-reset], [data-directory-scope], [data-directory-letter]');
+        if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault(); const url = new URL(link.href);
+        query.value = url.searchParams.get('q') || ''; department.value = url.searchParams.get('department') || ''; form.elements.letter.value = url.searchParams.get('letter') || '';
+        loadContacts(url, true, true, Boolean(link.closest('[data-directory-pagination]')));
+    });
+    results.addEventListener('input', event => { const recordForm = event.target.closest('form.staff-record-form'); if (recordForm) recordForm.dataset.contactDirty = 'true'; });
+    results.addEventListener('change', event => { const recordForm = event.target.closest('form.staff-record-form'); if (recordForm) recordForm.dataset.contactDirty = 'true'; });
+    window.addEventListener('popstate', () => { const url = new URL(location.href); query.value = url.searchParams.get('q') || ''; department.value = url.searchParams.get('department') || ''; form.elements.letter.value = url.searchParams.get('letter') || ''; loadContacts(url, false, false); });
+    const addPanel = phonebook.querySelector('[data-add-panel]');
+    const addButton = phonebook.querySelector('[data-toggle-add]');
+    addButton?.addEventListener('click', () => { addPanel.open = !addPanel.open; addButton.setAttribute('aria-expanded', String(addPanel.open)); if (addPanel.open) addPanel.querySelector('input[name="name"]').focus(); });
+    phonebook.querySelector('[data-add-staff-department]')?.addEventListener('change', event => {
+        const addForm = event.target.form; addForm.action = event.target.selectedOptions[0].dataset.action; addForm.elements._staff_form.value = `new-${event.target.value}`;
+    });
+}

@@ -937,3 +937,187 @@ body.is-tv .app-nav { display:none; }
     .new-chat-dialog :is(input:not([type="checkbox"]),select) { font-size:16px;min-height:46px; }
     .new-chat-dialog .people-picker { max-height:40dvh; }
 }
+
+/* Staff phone book */
+.phonebook { max-width:1120px;padding-top:28px; }
+.phonebook-header { display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px; }
+.phonebook-header h1 { margin:0;font-size:26px;letter-spacing:-.6px;color:#164b3b; }
+.phonebook-header p { margin:6px 0 0;font-size:12px;color:#8b9b90; }
+.phonebook-add-button { border:0;border-radius:8px;padding:11px 16px;background:#17634b;color:white;font-size:12px;font-weight:600; }
+.phonebook-tools { background:#fff;border:1px solid #dce5df;border-radius:12px;padding:16px 18px;margin-bottom:16px; }
+.phonebook .directory-scope-links { gap:4px;margin:0 0 14px; }
+.phonebook .directory-scope-links a { min-height:34px;padding:8px 12px;font-size:12px;border-radius:7px; }
+.phonebook-search-form { display:grid;grid-template-columns:minmax(0,1fr) 220px auto;gap:10px;align-items:center; }
+.phonebook-search { display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid #dce5df;background:#f7f9f7;border-radius:8px;color:#8c9f91; }
+.phonebook-search input { width:100%;min-width:0;min-height:44px;border:0;background:transparent;color:#244b3b;font:inherit;font-size:14px;outline:0; }
+.phonebook-search:focus-within { border-color:#75a78a;box-shadow:0 0 0 3px #75a78a16; }
+.phonebook-department select,.phonebook-add select { width:100%;min-height:44px;padding:10px 12px;border:1px solid #dce5df;border-radius:8px;background:#fff;color:#496752;font:inherit;font-size:12px; }
+.phonebook-clear { min-height:44px;padding:8px 12px;border:0;background:transparent;color:#6f8977;font-size:12px;border-radius:7px; }
+.phonebook-count { margin:0 0 14px;font-size:12px;color:#8b9b90; }
+.phonebook-results[aria-busy="true"] .phonebook-count::after { content:' · Searching…'; }
+.phonebook-list { background:#fff;border:1px solid #e0e7e1;border-radius:12px;overflow:hidden; }
+.phonebook-letter { position:relative;margin:0;padding:8px 20px;background:#f1f5f1;color:#769080;font-size:11px;font-weight:700; }
+.phonebook-contact { padding:0 20px;border-bottom:1px solid #edf1ed; }
+.phonebook-contact:last-child { border-bottom:0; }
+.phonebook-contact:hover { background:#fbfdfb; }
+.phonebook-contact-row { display:flex;align-items:center;gap:14px;min-height:92px;padding:14px 0; }
+.phonebook-avatar { display:grid;place-items:center;position:relative;width:44px;height:44px;flex-shrink:0;background:#eaf2eb;border-radius:50%;color:#4f7e60;font-size:18px;font-weight:650; }
+.phonebook-avatar img { width:100%;height:100%;object-fit:cover;border-radius:50%; }
+.phonebook-avatar i { position:absolute;right:0;bottom:0;width:10px;height:10px;background:#28b373;border:2px solid #fff;border-radius:50%; }
+.phonebook-name { flex:1;min-width:0; }
+.phonebook-name h3 { margin:0 0 4px;font-size:14px;font-weight:650;color:#274e38;overflow-wrap:anywhere; }
+.phonebook-name p { margin:0 0 5px;font-size:12px;color:#7f9386;line-height:1.4; }
+.phonebook-name > div { display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:10px;color:#8d9f92; }
+.phonebook-dept-label { color:#6e8d77; }
+.phonebook-id { padding-left:8px;border-left:1px solid #dce5df;white-space:nowrap;font-variant-numeric:tabular-nums; }
+.phonebook-contact-info { display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:220px;flex-shrink:0;font-size:12px;overflow-wrap:anywhere; }
+.phonebook-contact-info a { color:#426e51;text-decoration:none; }
+.phonebook-contact-info a:hover { text-decoration:underline; }
+.phonebook-contact-info .phonebook-email { color:#8a9c8e;font-size:11px; }
+.phonebook-contact-info > span { color:#a5b2a8;font-size:11px; }
+.phonebook-actions { display:flex;align-items:center;gap:3px; }
+.phonebook-actions form { margin:0; }
+.phonebook-actions .chat-icon-button { width:38px;height:38px;color:#6c9278; }
+.phonebook-actions .chat-icon-button svg { width:19px;height:19px; }
+.phonebook-detail { padding:0 0 10px 58px; }
+.phonebook-detail summary { width:fit-content;cursor:pointer;list-style:none;color:#8a9e90;font-size:10px;min-height:22px; }
+.phonebook-detail summary::after { content:'⌄';margin-left:6px; }
+.phonebook-detail[open] summary::after { content:'⌃'; }
+.phonebook-detail summary::-webkit-details-marker { display:none; }
+.phonebook-detail-body { padding:12px 0; }
+.phonebook-detail dl { display:flex;gap:24px;flex-wrap:wrap;margin:0 0 12px; }
+.phonebook-detail dl div { min-width:100px; }
+.phonebook-detail dt { font-size:10px;color:#9cad9e;margin-bottom:4px; }
+.phonebook-detail dd { margin:0;color:#56705b;font-size:12px; }
+.phonebook-inactive { opacity:.7; }
+.phonebook-inactive-label { color:#a5785d; }
+.phonebook-add { margin-bottom:20px;padding:16px 20px;border:1px solid #d5e2d7;border-radius:10px;background:#fff; }
+.phonebook-add > summary { color:#477253;font-size:13px;cursor:pointer; }
+.phonebook-add:not([open]) { display:none; }
+.phonebook-add .staff-record-form { margin-bottom:0; }
+.phonebook .staff-record-form input:not([type="checkbox"]) { font-size:14px; }
+.phonebook-search-error { padding:10px 14px;border-radius:8px;background:#fff4e5;color:#8e6c37;font-size:12px; }
+.phonebook-pagination { display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0 6px; }
+.phonebook-pagination p { margin:0;font-size:11px;color:#96a497;white-space:nowrap; }
+.phonebook-pagination p strong { font-weight:500;color:#647f6b; }
+.phonebook-page-controls { display:flex;align-items:center;gap:5px; }
+.phonebook-page-controls :is(a,span):not(.page-step span) { display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:7px;border:1px solid transparent;border-radius:7px;text-decoration:none;font-size:12px;color:#6f8977; }
+.phonebook-page-controls a:hover { background:#e6eee7;border-color:#d9e4db; }
+.phonebook-page-controls .current { background:#17634b;color:#fff !important; }
+.phonebook-page-controls .page-step { gap:6px;padding-inline:10px !important; }
+.phonebook-page-controls [aria-disabled="true"] { opacity:.4; }
+.phonebook [hidden] { display:none !important; }
+@media(max-width:700px){
+    .phonebook { padding:22px 14px calc(90px + env(safe-area-inset-bottom)); }
+    .phonebook-header { margin-bottom:20px; }
+    .phonebook-header h1 { font-size:25px; }
+    .phonebook-header p { max-width:220px;font-size:11px; }
+    .phonebook-tools { padding:12px;border-radius:10px; }
+    .phonebook-search-form { grid-template-columns:minmax(0,1fr) auto;gap:10px; }
+    .phonebook-search { grid-column:1/-1; }
+    .phonebook-search input,.phonebook-department select { font-size:16px;min-height:46px; }
+    .phonebook-department select { font-size:13px; }
+    .phonebook-contact { padding:0 14px; }
+    .phonebook-letter { padding:8px 14px; }
+    .phonebook-contact-row { display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;min-height:86px; }
+    .phonebook-avatar { width:38px;height:38px;font-size:16px; }
+    .phonebook-name h3 { font-size:14px; }
+    .phonebook-name p { font-size:11px; }
+    .phonebook-name > div { font-size:9px;gap:6px; }
+    .phonebook-actions { gap:0;flex-direction:column;grid-column:3;grid-row:1/3; }
+    .phonebook-actions .chat-icon-button { width:36px;height:36px; }
+    .phonebook-contact-info { grid-column:2;grid-row:2;width:auto;font-size:13px;gap:0; }
+    .phonebook-contact-info a { min-height:30px;display:flex;align-items:center; }
+    .phonebook-detail { padding-left:48px; }
+    .phonebook-detail summary { min-height:32px;font-size:11px;padding-top:4px; }
+    .phonebook-pagination { flex-direction:column;gap:14px;align-items:center; }
+    .phonebook-page-controls { gap:3px;flex-wrap:wrap;justify-content:center; }
+    .phonebook-page-controls :is(a,span):not(.page-step span) { min-width:38px;height:42px;padding:8px; }
+    .phonebook-page-controls .page-step > span { display:none; }
+    .phonebook .staff-record-form input:not([type="checkbox"]),.phonebook-add select { font-size:16px;min-height:46px; }
+}
+
+.phonebook-page-controls .page-gap { min-width:18px !important;padding-inline:0 !important; }
+
+/* Rounded contact list, matching the app's light green palette. */
+.phonebook { max-width:1000px; }
+.phonebook-header { padding:2px 4px;margin-bottom:22px; }
+.phonebook-header h1 { font-size:29px;letter-spacing:-.8px; }
+.phonebook-tools { padding:0;background:transparent;border:0; }
+.phonebook .directory-scope-links { display:inline-flex;padding:4px;background:#e6eee7;border-radius:999px;margin-bottom:18px; }
+.phonebook .directory-scope-links a { border-radius:999px;min-height:34px;padding-inline:18px; }
+.phonebook-search { border-radius:999px;background:#fff;padding-inline:17px;min-height:50px;box-shadow:0 2px 8px #164b3b03; }
+.phonebook .phonebook-search input:focus-visible { outline:0; }
+.phonebook-search input { min-height:50px;font-size:14px; }
+.phonebook-department select { border-radius:999px;min-height:50px;padding-inline:16px; }
+.phonebook-clear { border-radius:999px; }
+.phonebook-add-button { border-radius:999px; }
+.phonebook-my-card { display:flex;align-items:center;gap:14px;padding:16px 20px;margin:20px 36px 24px 0;border:1px solid #dce5df;border-radius:28px;background:#fff;text-decoration:none;color:#244b3b; }
+.phonebook-my-card .phonebook-avatar { width:48px;height:48px; }
+.phonebook-my-card strong { display:block;font-size:15px;font-weight:650; }
+.phonebook-my-card small { display:block;font-size:12px;color:#8b9e90;margin-top:5px; }
+.my-card-arrow { margin-left:auto;font-size:24px;color:#93a596; }
+.phonebook-with-index { display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:14px;align-items:start; }
+.phonebook-index { position:sticky;top:max(86px,calc(50dvh - 230px));display:flex;flex-direction:column;align-items:center;padding-top:22px; }
+.phonebook-index a { display:grid;place-items:center;width:22px;min-height:18px;border-radius:50%;color:#55916d;font-size:10px;font-weight:650;text-decoration:none; }
+.phonebook-index a:hover,.phonebook-index a[aria-current="page"] { background:#17634b;color:#fff; }
+.phonebook-count { padding-left:5px; }
+.phonebook-list { background:transparent;border:0;border-radius:0;overflow:visible; }
+.phonebook-letter { padding:6px 10px 9px;background:transparent;font-size:13px;color:#8fa593; }
+.phonebook-letter-group + .phonebook-letter-group { margin-top:16px; }
+.phonebook-contact { background:#fff;border:1px solid #e0e8e1 !important;border-radius:28px;margin-bottom:8px;padding-inline:18px; }
+.phonebook-contact:hover { border-color:#b8d1bf !important;background:#fff; }
+.phonebook-contact-row { min-height:82px;padding:13px 0; }
+.phonebook-avatar { width:44px;height:44px;background:#e7efe8; }
+.phonebook-detail { padding-bottom:8px; }
+.phonebook-detail[open] { padding-bottom:14px; }
+.phonebook-pagination { padding-top:16px; }
+@media(max-width:700px){
+    .phonebook { padding-inline:14px; }
+    .phonebook-header { margin-bottom:18px; }
+    .phonebook-header h1 { font-size:28px; }
+    .phonebook .directory-scope-links a { padding-inline:14px; }
+    .phonebook-search input { font-size:16px;min-height:48px; }
+    .phonebook-search-form { grid-template-columns:minmax(0,1fr) auto; }
+    .phonebook-department select { min-height:42px;font-size:12px; }
+    .phonebook-clear { min-height:42px; }
+    .phonebook-my-card { margin:16px 29px 20px 0;padding:14px;border-radius:26px;gap:12px; }
+    .phonebook-my-card strong { font-size:14px; }
+    .phonebook-with-index { grid-template-columns:minmax(0,1fr) 16px;gap:8px; }
+    .phonebook-index { padding-top:22px; }
+    .phonebook-index a { width:18px;min-height:17px;font-size:9px; }
+    .phonebook-contact { padding-inline:12px;border-radius:24px; }
+    .phonebook-contact-row { gap:9px;grid-template-columns:38px minmax(0,1fr) auto;min-height:82px; }
+    .phonebook-avatar { width:38px;height:38px; }
+    .phonebook-actions .chat-icon-button { width:32px;height:34px; }
+    .phonebook-name h3 { font-size:13px; }
+    .phonebook-name p { font-size:10px; }
+    .phonebook-name > div { font-size:9px; }
+    .phonebook-pagination p { font-size:10px; }
+    .phonebook-page-controls { gap:2px; }
+    .phonebook-page-controls :is(a,span):not(.page-step span) { min-width:30px;height:40px;padding:6px; }
+}
+@media(max-height:650px){.phonebook-index a{min-height:13px;font-size:9px;}}
+.phonebook-page-controls { padding:4px;border-radius:999px;background:#fff;border:1px solid #dce5df; }
+.phonebook-page-controls :is(.page-number,.page-step) { border-radius:999px !important; }
+
+.phonebook-filter-icon { display:none; }
+@media(max-width:700px){
+    .phonebook { padding-right:34px; }
+    .phonebook-header { margin-bottom:16px;padding:0; }
+    .phonebook .directory-scope-links { display:none; }
+    .phonebook-search-form { grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px; }
+    .phonebook-search { grid-column:1;padding-inline:13px;min-height:46px; }
+    .phonebook-search input { min-height:46px; }
+    .phonebook-department { position:relative;width:44px;height:44px;border:1px solid #dce5df;border-radius:50%;background:#fff; }
+    .phonebook-department select { position:absolute;inset:0;width:44px;height:44px;opacity:0;cursor:pointer;font-size:16px; }
+    .phonebook-filter-icon { display:grid;place-items:center;position:absolute;inset:0;color:#688d74;pointer-events:none; }
+    .phonebook-department:has(option:checked:not([value=""])) { background:#e1eee4;border-color:#81aa8e; }
+    .phonebook-search-form .phonebook-clear { display:none; }
+    .phonebook-my-card { margin:14px 0 20px;padding:12px 14px; }
+    .phonebook-my-card .phonebook-avatar { width:42px;height:42px; }
+    .phonebook-with-index { display:block; }
+    .phonebook-index { position:fixed;right:6px;top:50%;transform:translateY(-50%);height:calc(100dvh - 210px);max-height:459px;padding:0;z-index:10; }
+    .phonebook-index a { flex:1;min-height:0;width:18px;font-size:clamp(7px,1.2dvh,9px);line-height:1; }
+    .phonebook-contact-row { min-height:74px;padding-block:10px; }
+}

@@ -17,10 +17,17 @@ class StaffController extends Controller
 {
     public function index(Request $request): View
     {
-        $request->validate(['q' => 'nullable|string|max:100', 'department' => ['nullable', Rule::in(array_keys(BoardSchema::departments()))]]);
-        $query = StaffMember::query()->orderBy('department')->orderByDesc('active')->orderBy('name');
+        $request->validate(['q' => 'nullable|string|max:100', 'department' => ['nullable', Rule::in(array_keys(BoardSchema::departments()))], 'letter' => ['nullable', Rule::in([...range('A', 'Z'), '#'])]]);
+        $query = StaffMember::query()->with('user')->orderByRaw('LOWER(name)')->orderBy('id');
         if ($request->filled('department')) {
             $query->where('department', $request->input('department'));
+        }
+        if ($request->filled('letter')) {
+            if ($request->input('letter') === '#') {
+                $query->whereRaw("UPPER(LEFT(name, 1)) !~ '^[A-Z]$'");
+            } else {
+                $query->whereRaw('UPPER(LEFT(name, 1)) = ?', [$request->input('letter')]);
+            }
         }
         if ($request->filled('q')) {
             $search = trim($request->input('q'));
@@ -39,7 +46,7 @@ class StaffController extends Controller
 
         $page = $query->paginate(30)->withQueryString();
 
-        return view('staff', ['members' => $page->getCollection(), 'page' => $page, 'departments' => BoardSchema::departments()]);
+        return view($request->header('X-Directory-Partial') === '1' ? 'staff.results' : 'staff', ['members' => $page->getCollection(), 'page' => $page, 'departments' => BoardSchema::departments()]);
     }
 
     public function store(Request $request, string $department): RedirectResponse

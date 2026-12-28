@@ -23,6 +23,49 @@ class StaffDirectoryTest extends TestCase
         return ['name' => 'Fixture Staff Member', 'designation' => 'Executive', 'phone' => '+960 7771234', 'email' => 'ali@example.test', 'active' => true];
     }
 
+    public function test_phonebook_sorts_names_alphabetically_across_departments(): void
+    {
+        $last = StaffMember::create(['name' => 'Zulu Fixture', 'normalized_name' => 'zulu fixture', 'department' => 'production']);
+        $first = StaffMember::create(['name' => 'Alpha Fixture', 'normalized_name' => 'alpha fixture', 'department' => 'sales']);
+        $middle = StaffMember::create(['name' => 'beta Fixture', 'normalized_name' => 'beta fixture', 'department' => 'operations']);
+        $this->actingAs($this->user('admin'))->get('/staff')->assertOk()
+            ->assertViewHas('members', fn ($members) => $members->modelKeys() === [$first->id, $middle->id, $last->id]);
+    }
+
+    public function test_alphabet_shortcuts_filter_across_departments_and_validate_the_initial(): void
+    {
+        $match = StaffMember::create(['name' => 'Alpha Fixture', 'normalized_name' => 'alpha fixture', 'department' => 'sales']);
+        StaffMember::create(['name' => 'beta Fixture', 'normalized_name' => 'beta fixture', 'department' => 'production']);
+        $other = StaffMember::create(['name' => '123 Fixture', 'normalized_name' => '123 fixture', 'department' => 'sales']);
+        $this->actingAs($this->user('admin'))->get('/staff?letter=A', ['X-Directory-Partial' => '1'])->assertOk()
+            ->assertViewHas('members', fn ($members) => $members->modelKeys() === [$match->id]);
+        $this->get('/staff?letter=A&department=production', ['X-Directory-Partial' => '1'])->assertOk()->assertSee('No staff found');
+        $this->get('/staff?letter=%23', ['X-Directory-Partial' => '1'])->assertOk()
+            ->assertViewHas('members', fn ($members) => $members->modelKeys() === [$other->id]);
+        $this->getJson('/staff?letter=invalid')->assertUnprocessable()->assertJsonValidationErrors('letter');
+    }
+
+    public function test_live_search_searches_all_contacts_and_pagination_preserves_filters(): void
+    {
+        for ($number = 1; $number <= 31; $number++) {
+            $name = sprintf('Fixture colleague %02d', $number);
+            StaffMember::create(['name' => $name, 'normalized_name' => mb_strtolower($name), 'department' => 'production', 'staff_number' => str_pad((string) $number, 4, '0', STR_PAD_LEFT), 'phone' => '+960 7771234', 'email' => 'fixture@example.test']);
+        }
+        $this->actingAs($this->user('admin'))->get('/staff?q=Fixture&department=production&letter=F')->assertOk()
+            ->assertSee('Staff directory pages')->assertSee('aria-current="page"', false)
+            ->assertSee('q=Fixture', false)->assertSee('department=production', false)->assertSee('letter=F', false)->assertSee('page=2', false)
+            ->assertViewHas('members', fn ($members) => $members->count() === 30);
+        $this->get('/staff?q=Fixture&department=production&letter=F&page=2', ['X-Directory-Partial' => '1'])->assertOk()
+            ->assertSee('Fixture colleague 31')->assertDontSee('Application navigation')
+            ->assertViewHas('members', fn ($members) => $members->count() === 1);
+        $this->get('/staff?q=0031', ['X-Directory-Partial' => '1'])->assertOk()
+            ->assertSee('Fixture colleague 31')->assertViewHas('members', fn ($members) => $members->count() === 1);
+        $this->actingAs(User::factory()->create(['role' => 'staff', 'department' => 'sales']))
+            ->get('/staff?q=0031', ['X-Directory-Partial' => '1'])->assertOk()->assertSee('Fixture colleague 31')
+            ->assertDontSee('+960 7771234')->assertDontSee('fixture@example.test')->assertDontSee('Manage contact');
+        $this->get('/staff?q=7771234', ['X-Directory-Partial' => '1'])->assertOk()->assertSee('No staff found');
+    }
+
     public function test_search_matches_partial_names_staff_ids_and_formatted_phone_numbers(): void
     {
         $member = StaffMember::create([...$this->details(), 'normalized_name' => 'fixture staff member', 'department' => 'production', 'staff_number' => '0046']);

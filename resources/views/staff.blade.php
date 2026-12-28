@@ -1,36 +1,26 @@
 @extends('layout')
 @section('title','Staff directory · AgroNAT')
 @section('content')
-<main class="directory-shell staff-directory">
-    <header class="directory-header"><h1>Staff directory</h1></header>
+@php
+    $manageable = collect($departments)->filter(fn($title,$key) => auth()->user()->can('manage-staff',$key));
+    $addDepartment = $manageable->has(old('_staff_department',request('department'))) ? old('_staff_department',request('department')) : $manageable->keys()->first();
+@endphp
+<main class="directory-shell staff-directory phonebook" data-phonebook>
+    <header class="phonebook-header"><div><h1>Contacts</h1></div>@if($manageable->isNotEmpty())<button type="button" class="phonebook-add-button" data-toggle-add aria-expanded="{{ str_starts_with(old('_staff_form',''),'new-') ? 'true' : 'false' }}">+ Add staff</button>@endif</header>
     @if(session('status'))<div class="success-banner" role="status">{{ session('status') }}</div>@endif
     @if($errors->any())<div class="error-banner" role="alert"><strong>Could not save the staff record.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-    <nav class="directory-scope-links" aria-label="Staff scope"><a href="{{ route('staff.index') }}" @if(!request('department')) aria-current="page" @endif>All staff</a>@if(auth()->user()->department)<a href="{{ route('staff.index',['department'=>auth()->user()->department]) }}" @if(request('department')===auth()->user()->department) aria-current="page" @endif>My department</a>@endif</nav><form method="get" class="staff-filters"><label>Search staff<input name="q" value="{{ request('q') }}" placeholder="{{ auth()->user()->can('view-staff-contacts') ? 'Name, staff ID, letters or phone number' : 'Name, staff ID, letters or designation' }}" maxlength="100"></label><label>Department<select name="department"><option value="">All departments</option>@foreach($departments as $key=>$title)<option value="{{ $key }}" @selected(request('department')===$key)>{{ $title }}</option>@endforeach</select></label><button class="primary-button">Search</button><a href="{{ route('staff.index') }}">Clear</a></form>
-    <p class="directory-results" role="status">{{ $page->total() }} {{ $page->total() === 1 ? 'staff member' : 'staff members' }}{{ request('q') ? ($page->total() === 1 ? ' matches your search' : ' match your search') : ' in this directory' }}</p>
-    @if($page->total() === 0)<div class="directory-empty-state"><h2>No staff found</h2><p>Try another name, staff ID, or department.</p><a href="{{ route('staff.index') }}">View all staff</a></div>@endif
-    <div class="directory-departments">
-    @foreach($departments as $department=>$title)
-        @if((!request('department') || request('department')===$department) && ($members->where('department',$department)->isNotEmpty() || (!request('q') && request('department')===$department && auth()->user()->can('manage-staff',$department)) || (!request('q') && auth()->user()->department===$department && auth()->user()->can('manage-staff',$department))))
-        @php
-            $records=$members->where('department',$department);
-            $editable=auth()->user()->can('manage-staff',$department);
-        @endphp
-        <section class="staff-department" id="staff-{{ $department }}"><div class="directory-section-heading"><div><h2>{{ $title }}</h2><p>{{ $records->where('active',true)->count() }} active · {{ $records->where('active',false)->count() }} inactive</p></div><span class="access-badge">{{ $editable ? 'Can manage' : 'View only' }}</span></div>
-            @if($editable)<details class="staff-add" @if(old('_staff_form') === 'new-'.$department) open @endif><summary>+ Add {{ $title }} staff member</summary><form method="post" action="{{ route('staff.store',$department) }}" class="staff-record-form">@csrf<x-staff-fields :scope="'new-'.$department" /><button class="primary-button">Add staff member</button></form></details>@endif
-            @if($records->isEmpty())<p class="directory-empty">No staff records on this page{{ request('q') ? ' match this search' : '' }}.</p>@endif
-            <div class="staff-cards">
-            @foreach($records as $member)
-                <article class="staff-card {{ $member->active ? '' : 'staff-inactive' }}"><div class="staff-card-heading"><div class="staff-avatar" aria-hidden="true">{{ mb_substr($member->name,0,1) }}</div><div><h3>{{ $member->name }}</h3><small class="staff-number">{{ $member->staff_number ? 'Staff '.$member->staff_number : '' }}</small><p>{{ $member->designation ?: 'Designation not entered' }}</p></div><span class="staff-status">{{ $member->active ? 'Active' : 'Inactive' }}</span></div>
-                    @can('view-staff-contacts')<dl class="staff-contact"><div><dt>Work location</dt><dd>{{ $member->work_location ?: 'Not entered' }}</dd></div><div><dt>Phone</dt><dd>@if($member->phone)@foreach(preg_split('/[\/,;]/',$member->phone) as $phone)<a href="tel:{{ preg_replace('/[^+0-9]/','',$phone) }}">{{ trim($phone) }}</a>@endforeach@else<span>Not entered</span>@endif</dd></div><div><dt>Email</dt><dd>@if($member->email)<a href="mailto:{{ $member->email }}">{{ $member->email }}</a>@else<span>Not entered</span>@endif</dd></div></dl>@endcan
-                    @if($editable)<details class="staff-edit" @if(old('_staff_form') === 'member-'.$member->id) open @endif><summary>Edit record</summary><form method="post" action="{{ route('staff.member.update',$member) }}" class="staff-record-form">@csrf @method('PUT')<x-staff-fields :member="$member" :scope="'member-'.$member->id" /><p>Mark inactive to remove from future attendance. This record and historical entries remain available.</p><button class="primary-button">Save record</button></form></details>@endif
-                </article>
-            @endforeach
-            </div>
-        </section>
-        @endif
-    @endforeach
+    @if($manageable->isNotEmpty())<details class="phonebook-add" data-add-panel @if(str_starts_with(old('_staff_form',''),'new-')) open @endif><summary>Add a staff member</summary><form method="post" action="{{ route('staff.store',$addDepartment) }}" class="staff-record-form" data-add-staff-form>@csrf<label>Department<select name="_staff_department" data-add-staff-department>@foreach($manageable as $key=>$title)<option value="{{ $key }}" data-action="{{ route('staff.store',$key) }}" @selected($addDepartment===$key)>{{ $title }}</option>@endforeach</select></label><x-staff-fields :scope="'new-'.$addDepartment"/><button class="primary-button">Add staff member</button></form></details>@endif
+    <div class="phonebook-tools">
+        <nav class="directory-scope-links" aria-label="Staff scope"><a href="{{ route('staff.index') }}" data-directory-scope="" @if(!request('department')) aria-current="page" @endif>All staff</a>@if(auth()->user()->department)<a href="{{ route('staff.index',['department'=>auth()->user()->department]) }}" data-directory-scope="{{ auth()->user()->department }}" @if(request('department')===auth()->user()->department) aria-current="page" @endif>My department</a>@endif</nav>
+        <form method="get" action="{{ route('staff.index') }}" class="phonebook-search-form" data-directory-search><input type="hidden" name="letter" value="{{ request('letter') }}">
+            <label class="phonebook-search"><x-chat-icon name="search"/><span class="sr-only">Search staff</span><input type="search" name="q" value="{{ request('q') }}" placeholder="{{ auth()->user()->can('view-staff-contacts') ? 'Search name, staff ID or phone…' : 'Search name, staff ID or designation…' }}" maxlength="100" autocomplete="off" data-directory-query></label>
+            <label class="phonebook-department"><span class="sr-only">Department</span><span class="phonebook-filter-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg></span><select name="department" aria-label="Department"><option value="">All departments</option>@foreach($departments as $key=>$title)<option value="{{ $key }}" @selected(request('department')===$key)>{{ $title }}</option>@endforeach</select></label>
+            <button type="button" class="phonebook-clear" aria-label="Clear search" data-directory-clear>Clear</button><noscript><button class="primary-button" type="submit">Search</button></noscript>
+        </form>
     </div>
-    <div class="pagination">{{ $page->links() }}</div>
+    <p class="phonebook-search-error" role="alert" data-directory-error hidden></p>
+    <a class="phonebook-my-card" href="{{ route('profile.edit') }}"><span class="phonebook-avatar">@if(auth()->user()->avatar_path)<img src="{{ route('profile.avatar',auth()->user()) }}" alt="">@else{{ mb_substr(auth()->user()->name,0,1) }}@endif</span><span><strong>{{ auth()->user()->name }}</strong><small>My card</small></span><span class="my-card-arrow" aria-hidden="true">›</span></a>
+    <div class="phonebook-with-index"><div class="phonebook-results" data-directory-results aria-busy="false">@include('staff.results')</div><nav class="phonebook-index" aria-label="Browse contacts by initial">@foreach([...range('A','Z'),'#'] as $letter)<a href="{{ route('staff.index',array_filter(['department'=>request('department'),'letter'=>$letter])) }}" data-directory-letter="{{ $letter }}" @if(request('letter')===$letter) aria-current="page" @endif aria-label="{{ $letter === '#' ? 'Other initials' : 'Names starting with '.$letter }}">{{ $letter }}</a>@endforeach</nav></div>
 </main>
-<nav class="mobile-nav directory-mobile-nav" aria-label="App navigation"><a href="{{ route('board') }}"><span aria-hidden="true">▦</span>Daily board</a><a href="{{ route('staff.index') }}" aria-current="page"><span aria-hidden="true">♙</span>Staff directory</a></nav>
+<nav class="mobile-nav directory-mobile-nav" aria-label="App navigation"><a href="{{ route('board') }}"><span aria-hidden="true">▦</span>Overview</a><a href="{{ route('staff.index') }}" aria-current="page"><span aria-hidden="true">♙</span>Contacts</a></nav>
 @endsection

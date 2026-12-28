@@ -114,11 +114,18 @@ function updateAttendance(section) {
 document.querySelectorAll('[data-plan-day]').forEach(button => button.addEventListener('click', () => {
     const form = button.closest('form');
     const editor = form.querySelector('.production-event-editor');
-    editor.open = true;
+    editor.hidden = false;
+    editor.returnFocus = button;
     const forecast = editor.querySelector('[data-forecast]');
     selectForecastDay(forecast, button.dataset.planDay);
     editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
     forecast.querySelector(`[data-add-arrival="${button.dataset.planDay}"]`)?.focus({ preventScroll: true });
+}));
+
+document.querySelectorAll('[data-close-event-editor]').forEach(button => button.addEventListener('click', () => {
+    const editor = button.closest('.production-event-editor');
+    editor.hidden = true;
+    editor.returnFocus?.focus();
 }));
 
 function selectForecastDay(section, date) {

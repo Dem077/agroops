@@ -761,3 +761,45 @@ body.is-tv .app-nav { display:none; }
 @media(max-width:700px){
     .nav-clock { grid-column:1/-1;grid-row:2;justify-self:center;font-size:11px;padding-bottom:3px; }
 }
+
+/* Tables use clear row separators and plain values in view-only sections. */
+.board-workspace .table-scroll { border:1px solid #dce5df;border-radius:10px;background:#fff;margin-top:8px; }
+.board-workspace .table-scroll table { border-collapse:separate;border-spacing:0; }
+.board-workspace .table-scroll th { border:0;border-bottom:1px solid #dce5df;background:#f1f5f2;padding:11px 9px;height:40px;font-size:11px;font-weight:650;line-height:1.4; }
+.board-workspace .table-scroll td { border:0;border-bottom:1px solid #edf1ee;padding:4px 6px;height:42px;vertical-align:middle; }
+.board-workspace .table-scroll tr:last-child td { border-bottom:0; }
+.board-workspace .table-scroll tbody tr:nth-child(even) td { background:#fafcfb; }
+.board-workspace .table-scroll tbody tr:hover td { background:#f0f6f2; }
+.board-workspace .table-scroll td input,.board-workspace .table-scroll td select { height:34px;min-height:34px;padding:7px 8px;border:1px solid transparent;border-radius:5px;background:transparent;font-size:12px; }
+.board-workspace .table-scroll td input:hover,.board-workspace .table-scroll td select:hover { border-color:#d3dfd6;background:#fff; }
+.board-workspace .table-scroll td input:focus,.board-workspace .table-scroll td select:focus { outline:2px solid #69a886;outline-offset:-1px;background:#fff;box-shadow:none; }
+.board-workspace .table-scroll input::placeholder { color:#9caea2;font-size:11px; }
+.readonly-cell { display:block;padding:7px 5px;font-size:12px;line-height:1.5;overflow-wrap:anywhere;color:#344f40; }
+.cell-empty { color:#a9b7ae;text-align:center; }
+.attendance-value { width:28px;margin:auto;padding:4px 0;border-radius:6px;background:#e9f2ec;color:#316d4d;text-align:center;font-weight:700; }
+.attendance-A { background:#fcece8;color:#a44432; }
+.attendance-L,.attendance-O { background:#edf1fa;color:#526b9c; }
+.attendance-S { background:#fff4dd;color:#896726; }
+.board-workspace .module-list { gap:20px; }
+.board-workspace .module-heading { background:transparent;border-left:0;padding:12px 2px 6px;min-height:34px; }
+.board-workspace .module-heading h3 { text-transform:none;letter-spacing:0;font-size:13px;font-weight:700;line-height:1.4; }
+.board-workspace .department-heading { border-radius:10px;padding:12px; }
+.board-workspace .department-heading h2 { text-transform:none;letter-spacing:0;font-size:20px; }
+.board-workspace .attendance-card,.board-workspace .metric-card { border-radius:8px;border-color:#dce5df; }
+@media(min-width:701px){
+    .board-workspace .roster-table table { min-width:650px; }
+    .board-workspace .roster-table th:first-child,.board-workspace .roster-table td:first-child { width:175px;position:sticky;left:0;z-index:1;box-shadow:1px 0 0 #e2e9e4; }
+    .board-workspace .roster-table th:first-child { z-index:2; }
+    .board-workspace .roster-table td:nth-child(2),.board-workspace .roster-table th:nth-child(2) { width:48px; }
+}
+@media(max-width:700px){
+    .board-workspace .table-scroll { border:0;background:transparent;border-radius:0;margin-top:4px; }
+    .board-workspace .table-scroll td { padding:0;border:0;height:auto; }
+    .board-workspace .table-scroll tbody tr:nth-child(even) td,.board-workspace .table-scroll tbody tr:hover td { background:transparent; }
+    .board-workspace .table-scroll td input,.board-workspace .table-scroll td select { height:46px;min-height:46px;padding:10px;border:1px solid #dce5df;background:#fff;font-size:16px; }
+    .board-workspace .readonly-cell { padding:4px 0;min-height:24px;font-size:14px; }
+    .board-workspace .cell-empty { text-align:left; }
+    .board-workspace .attendance-value { margin:0;text-align:center;padding:4px; }
+    .board-workspace .roster-table .mobile-cards td:first-child .readonly-cell { font-weight:650;color:#164b3b; }
+    .board-workspace .mobile-cards tr { box-shadow:0 2px 6px #164b3b04; }
+}

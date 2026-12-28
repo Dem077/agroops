@@ -115,4 +115,20 @@ class StaffDirectoryTest extends TestCase
         $this->assertSame(2, $current->version);
         $this->assertSame('Fixture Staff Member', $previous->data['roster']['rows'][0][0]);
     }
+
+    public function test_staff_excluded_from_daily_attendance_are_hidden_from_current_rosters_without_erasing_history(): void
+    {
+        StaffMember::create([...$this->details(), 'normalized_name' => 'fixture staff member', 'department' => 'production', 'on_daily_board' => false]);
+        foreach ([today(), today()->subDay()] as $date) {
+            $data = BoardSchema::empty('production');
+            $data['roster']['rows'][0] = ['Fixture Staff Member', 'P', 'Earlier assignment', '', '', '', '', '', ''];
+            DepartmentBoard::create(['date' => $date->format('Y-m-d'), 'department' => 'production', 'data' => $data]);
+        }
+        $this->actingAs($this->user('admin'))->get('/')->assertOk()
+            ->assertViewHas('sections', fn ($sections) => ! collect($sections['production']['data']['roster']['rows'])->contains(fn ($row) => $row[0] === 'Fixture Staff Member'));
+        $this->get('/?date='.today()->subDay()->format('Y-m-d'))->assertOk()
+            ->assertViewHas('sections', fn ($sections) => $sections['production']['data']['roster']['rows'][0][0] === 'Fixture Staff Member');
+        $this->assertSame('Earlier assignment', DepartmentBoard::whereDate('date', today())->first()->data['roster']['rows'][0][2]);
+        $this->assertDatabaseHas('staff_members', ['name' => 'Fixture Staff Member', 'active' => true]);
+    }
 }

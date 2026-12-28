@@ -19,7 +19,9 @@
                 $fieldLabel = $label.', row '.(is_numeric($rowIndex) ? $rowIndex + 1 : 1).', '.$header;
             @endphp
             <td data-label="{{ $header }}">
-                @if($type === 'select')
+                @if(!$editable)
+                    <span class="readonly-cell {{ $value === '' ? 'cell-empty' : '' }} {{ $header === 'Att.' && $value !== '' ? 'attendance-value attendance-'.$value : '' }}" title="{{ $header === 'Att.' ? ['P'=>'Present','L'=>'Leave','S'=>'Sick','O'=>'Off','A'=>'Absent'][$value] ?? 'Not recorded' : $value }}">{{ $value !== '' ? $value : '—' }}</span>
+                @elseif($type === 'select')
                     @if($header === 'Department')
                         <input @if($form) form="{{ $form }}" @endif name="{{ $fieldName }}" value="{{ $value }}" readonly aria-label="{{ $fieldLabel }}" data-col="{{ $column }}">
                     @else

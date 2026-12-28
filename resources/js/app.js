@@ -136,6 +136,27 @@ document.addEventListener('keydown', event => {
     buttons[index].focus();
 });
 
+function updateWorkForecast(section) {
+    const agenda = section.closest('form')?.querySelector('[data-work-forecast]');
+    if (!agenda) return;
+    agenda.querySelectorAll('[data-work-day]').forEach(day => {
+        const container = day.querySelector('[data-work-events]');
+        container.replaceChildren();
+        section.querySelectorAll('tr[data-forecast-row]').forEach(row => {
+            const values = [...row.querySelectorAll('[data-col]')].map(input => input.value);
+            [[3, 'Harvest'], [4, 'Arrival']].forEach(([column, type]) => {
+                if (values[column]?.slice(0, 10) !== day.dataset.workDay) return;
+                const event = document.createElement('article'); event.className = 'work-event';
+                const badge = document.createElement('span'); badge.className = 'work-event-type'; badge.textContent = `${type} ${column === 4 ? values[4].slice(11, 16) : ''}`;
+                const crop = document.createElement('strong'); crop.textContent = values[1] || 'Crop to confirm';
+                const detail = document.createElement('span'); detail.textContent = `${values[0] || 'Source to confirm'}${values[2] ? ` · ${values[2]} kg` : ''}`;
+                event.append(badge, crop, detail); container.append(event);
+            });
+        });
+        if (!container.children.length) { const empty = document.createElement('p'); empty.className = 'work-day-empty'; empty.textContent = 'No work scheduled'; container.append(empty); }
+    });
+}
+
 function updateForecast(section) {
     const groups = [...section.querySelectorAll('[data-forecast-day]')];
     const rows = [...section.querySelectorAll('tr[data-forecast-row]')];
@@ -158,6 +179,7 @@ function updateForecast(section) {
         }
     });
     section.querySelector('[data-empty-forecast]').disabled = rows.length > 0;
+    updateWorkForecast(section);
 }
 document.addEventListener('click', event => {
     const link = event.target.closest('a[data-leave-board]');
@@ -383,8 +405,9 @@ closeNavigation(false);
 
 function selectBoardSection() {
     if (!shell) return;
+    if (shell.hasAttribute('data-production-calendar')) { shell.dataset.boardView = 'production'; return; }
     const requested = location.hash.slice(1).split('-')[0];
-    const selected = ['all', 'production', 'operations', 'sales', 'handover'].includes(requested) ? requested : (mobileLayout.matches ? 'production' : 'all');
+    const selected = ['all', 'production', 'operations', 'sales', 'handover'].includes(requested) ? requested : (mobileLayout.matches ? 'operations' : 'all');
     shell.dataset.boardView = selected;
     document.querySelectorAll('button[data-board-section]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.boardSection === selected)));
 }

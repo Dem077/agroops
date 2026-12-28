@@ -22,6 +22,14 @@ class BoardStore
             if ($record) {
                 $data = array_replace(BoardSchema::empty($department), $record->data);
             }
+            if (! $record && $department === 'production') {
+                $previous = DepartmentBoard::where('department', 'production')->whereDate('date', '<', $date)->latest('date')->first();
+                if ($previous) {
+                    $data['tables'] = $previous->data['tables'];
+                    $data['note'] = $previous->data['note'] ?? '';
+                    $data['handoverRows'] = $previous->data['handoverRows'];
+                }
+            }
             if (! $record || $date >= now()->format('Y-m-d')) {
                 $excluded = StaffMember::where('department', $department)->where('on_daily_board', false)->pluck('normalized_name')->all();
                 $data['roster']['rows'] = array_values(array_filter($data['roster']['rows'], fn ($row) => ! in_array(mb_strtolower(trim($row[0] ?? '')), $excluded, true)));

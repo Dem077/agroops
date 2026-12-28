@@ -136,11 +136,11 @@ class StaffDirectoryTest extends TestCase
     {
         $this->actingAs($this->user('production'))->post('/staff/production/members', $this->details())->assertRedirect();
         $member = StaffMember::first();
-        $this->get('/')->assertOk()->assertSee('Fixture Staff Member');
+        $this->get('/production')->assertOk()->assertSee('Fixture Staff Member');
         $this->put('/staff/members/'.$member->id, [...$this->details(), 'active' => false])->assertRedirect();
         $this->assertDatabaseHas('staff_members', ['id' => $member->id, 'active' => false, 'phone' => '+960 7771234']);
         $this->get('/staff')->assertOk()->assertSee('Inactive')->assertSee('Fixture Staff Member');
-        $this->get('/?date='.today()->addDay()->format('Y-m-d'))->assertOk()->assertDontSee('value="Fixture Staff Member"', false);
+        $this->get('/production?date='.today()->addDay()->format('Y-m-d'))->assertOk()->assertDontSee('value="Fixture Staff Member"', false);
     }
 
     public function test_renaming_staff_updates_current_rosters_without_losing_attendance_or_rewriting_history(): void
@@ -167,9 +167,9 @@ class StaffDirectoryTest extends TestCase
             $data['roster']['rows'][0] = ['Fixture Staff Member', 'P', 'Earlier assignment', '', '', '', '', '', ''];
             DepartmentBoard::create(['date' => $date->format('Y-m-d'), 'department' => 'production', 'data' => $data]);
         }
-        $this->actingAs($this->user('admin'))->get('/')->assertOk()
+        $this->actingAs($this->user('admin'))->get('/production')->assertOk()
             ->assertViewHas('sections', fn ($sections) => ! collect($sections['production']['data']['roster']['rows'])->contains(fn ($row) => $row[0] === 'Fixture Staff Member'));
-        $this->get('/?date='.today()->subDay()->format('Y-m-d'))->assertOk()
+        $this->get('/production?date='.today()->subDay()->format('Y-m-d'))->assertOk()
             ->assertViewHas('sections', fn ($sections) => $sections['production']['data']['roster']['rows'][0][0] === 'Fixture Staff Member');
         $this->assertSame('Earlier assignment', DepartmentBoard::whereDate('date', today())->first()->data['roster']['rows'][0][2]);
         $this->assertDatabaseHas('staff_members', ['name' => 'Fixture Staff Member', 'active' => true]);

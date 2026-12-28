@@ -1256,3 +1256,61 @@ body.is-tv .app-nav { display:none; }
  .phonebook-simplified .phonebook-search-form { grid-template-columns:minmax(0,1fr); }
  .phonebook-simplified .phonebook-search { grid-column:1/-1; width:100%; box-sizing:border-box; }
 }
+.production-page-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:24px; }
+.production-page-heading p { margin:0 0 6px; color:#719181; font-size:12px; }
+.production-page-heading h1 { margin:0 0 8px; font-size:30px; color:#194f3f; }
+.production-page-heading span { color:#779184; font-size:14px; }
+.production-page-heading a,.production-shared-update a { color:#236b50; font-size:13px; white-space:nowrap; }
+.dashboard-board[data-production-calendar] { max-width:1200px; }
+.dashboard-board[data-production-calendar] .warehouse .department-form { display:grid; grid-template-columns:minmax(0,1fr); }
+.dashboard-board[data-production-calendar] .forecast-schedule { width:100%; }
+.dashboard-board[data-production-calendar] .forecast-title { display:none; }
+.dashboard-board[data-production-calendar] .forecast-week { padding:18px; gap:10px; }
+.dashboard-board[data-production-calendar] .forecast-week button { min-height:100px; justify-content:center; }
+.dashboard-board[data-production-calendar] .forecast-week button strong { font-size:27px; }
+.dashboard-board[data-production-calendar] .forecast-days { padding:0 18px 18px; }
+.production-agenda { grid-column:1/-1; min-width:0; }
+.production-agenda > header { display:flex; justify-content:space-between; align-items:center; margin:8px 0 14px; }
+.production-agenda h2 { margin:0; font-size:19px; }
+.production-agenda header span { font-size:12px; color:#80978a; }
+.work-forecast-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; }
+.work-forecast-day { background:#fff; border:1px solid #e0e9e3; border-radius:12px; padding:12px; min-width:0; }
+.work-forecast-day h3 { font-size:12px; margin:0 0 12px; }
+.work-event { display:flex; flex-direction:column; gap:5px; padding:10px 0; border-top:1px solid #e8efea; overflow-wrap:anywhere; }
+.work-event-type { font-size:10px; color:#21815c; }
+.work-event strong { font-size:13px; }
+.work-event > span:last-child,.work-day-empty { font-size:11px; color:#809387; }
+.production-note-field { display:block; padding:16px; }
+.production-note textarea { width:100%; box-sizing:border-box; border:1px solid #dae5dd; border-radius:10px; padding:12px; resize:vertical; font:inherit; font-size:14px; }
+.production-note-text { margin:0; padding:18px; white-space:pre-wrap; font-size:14px; }
+.production-shared-update { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:18px; margin-bottom:24px; border:1px solid #dae7de; border-radius:14px; background:#f1f7f3; }
+.production-shared-update h2 { font-size:15px; margin:0 0 6px; }
+.production-shared-update p { margin:0; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.board-view-tabs > a { padding:11px 19px; white-space:nowrap; font-size:14px; color:#246c50; text-decoration:none; }
+@media(max-width:767px) {
+ .production-page-heading { align-items:start; margin-bottom:18px; }
+ .production-page-heading h1 { font-size:25px; }
+ .production-page-heading span { font-size:12px; }
+ .production-page-heading > a { display:none; }
+ .dashboard-board[data-production-calendar] .forecast-week { padding:10px; gap:4px; }
+ .dashboard-board[data-production-calendar] .forecast-week button { min-height:76px; border-radius:10px; }
+ .dashboard-board[data-production-calendar] .forecast-week button strong { font-size:21px; }
+ .dashboard-board[data-production-calendar] .forecast-week button small { font-size:9px; }
+ .dashboard-board[data-production-calendar] .forecast-days { padding:0 10px 10px; }
+ .dashboard-board[data-production-calendar] .forecast-schedule .table-scroll table,.dashboard-board[data-production-calendar] .production-handover .table-scroll table { display:block; min-width:0; }
+ .dashboard-board[data-production-calendar] .forecast-schedule .table-scroll thead,.dashboard-board[data-production-calendar] .production-handover .table-scroll thead { display:none; }
+ .dashboard-board[data-production-calendar] .forecast-schedule .table-scroll tbody,.dashboard-board[data-production-calendar] .production-handover .table-scroll tbody { display:grid; gap:12px; padding:10px; }
+ .dashboard-board[data-production-calendar] .forecast-schedule .table-scroll tr,.dashboard-board[data-production-calendar] .production-handover .table-scroll tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border:1px solid #e2eae5; border-radius:12px; padding:10px; gap:10px; }
+ .dashboard-board[data-production-calendar] .forecast-schedule .table-scroll td,.dashboard-board[data-production-calendar] .production-handover .table-scroll td { display:flex; flex-direction:column; border:0; padding:0; min-width:0; }
+ .dashboard-board[data-production-calendar] .table-scroll .mobile-cards td::before { display:block; content:attr(data-label); font-size:10px; color:#789082; margin-bottom:5px; }
+ .dashboard-board[data-production-calendar] .table-scroll input,.dashboard-board[data-production-calendar] .table-scroll select { width:100%; box-sizing:border-box; border:1px solid #dce6df; border-radius:8px; padding:8px; background:#f8faf9; min-width:0; }
+ .dashboard-board[data-production-calendar] .table-empty-row td { grid-column:1/-1; }
+ .dashboard-board[data-production-calendar] .table-empty-row td::before { display:none; }
+ .work-forecast-days { grid-template-columns:minmax(0,1fr); gap:8px; }
+ .work-forecast-day { display:grid; grid-template-columns:75px minmax(0,1fr); gap:12px; padding:12px; }
+ .work-forecast-day h3 { margin:4px 0; }
+ .work-event { padding:7px 0; }
+ .work-event:first-child { border-top:0; }
+ .work-day-empty { margin:4px 0; }
+ .production-shared-update { flex-direction:column; align-items:start; gap:12px; }
+}

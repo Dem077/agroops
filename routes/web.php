@@ -37,6 +37,7 @@ Route::middleware(['auth', 'approved'])->group(function () {
         return Broadcast::connection('reverb')->auth($request);
     })->middleware('throttle:120,1')->name('broadcasting.auth');
     Route::get('/', [BoardController::class, 'index'])->name('board');
+    Route::get('/production', [BoardController::class, 'index'])->name('production');
     Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
     Route::post('/staff/{department}/members', [StaffController::class, 'store'])->whereIn('department', array_keys(BoardSchema::departments()))->name('staff.store');
     Route::put('/staff/members/{staffMember}', [StaffController::class, 'update'])->name('staff.member.update');

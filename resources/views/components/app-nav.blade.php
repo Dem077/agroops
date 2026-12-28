@@ -8,6 +8,7 @@
     <div class="drawer-header"><img src="/agro-logo.svg" alt="Agro National"><button type="button" aria-label="Close navigation" data-menu-close>×</button></div>
     @if(auth()->user()->approved_at && auth()->user()->active)
         <a class="nav-wide" data-leave-board href="{{ route('board') }}">Overview</a>
+        <a class="nav-wide" data-leave-board href="{{ route('production') }}">Production</a>
         <a class="nav-wide" data-leave-board href="{{ route('staff.index') }}">Staff</a>
         <a data-leave-board href="{{ route('conversations.index') }}">Messages</a>
         <a data-leave-board href="{{ route('notifications.index') }}" class="notification-link" aria-label="Notifications"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="nav-notification-label">Notifications</span><span class="notification-count" data-unread-count @if(auth()->user()->unreadNotifications()->count()===0) hidden @endif>{{ auth()->user()->unreadNotifications()->count() }}</span></a>

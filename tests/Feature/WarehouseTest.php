@@ -54,7 +54,7 @@ class WarehouseTest extends TestCase
         }
         foreach (['production', 'operations', 'sales', 'admin'] as $role) {
             $response = $this->actingAs($this->user($role))->get('/?date='.$date);
-            $response->assertOk()->assertSee('Production visible staff')->assertSee('Operations visible staff')->assertSee('Sales visible staff')->assertSee('manifest.webmanifest')->assertSee('mobile-nav');
+            $response->assertOk()->assertSee('Operations visible staff')->assertSee('Sales visible staff')->assertSee('manifest.webmanifest')->assertSee('mobile-nav');
         }
     }
 
@@ -68,7 +68,7 @@ class WarehouseTest extends TestCase
             ->assertOk()
             ->assertSee('Recorded papaya stock')
             ->assertSee('No entries recorded.')
-            ->assertSee('name="data[roster][rows][0][0]"', false);
+            ->assertDontSee('name="data[roster][rows][0][0]"', false);
 
         $this->actingAs($this->user('admin'))->get('/')
             ->assertOk()
@@ -109,7 +109,7 @@ class WarehouseTest extends TestCase
         $this->actingAs($user);
         $this->put('/staff/production', ['date' => today()->format('Y-m-d'), 'names' => " Ali \nSara\nali\n"])->assertRedirect();
         $this->assertDatabaseCount('staff_members', 2);
-        $this->get('/?date='.today()->addDay()->format('Y-m-d'))->assertOk()->assertSee('Ali')->assertSee('Sara');
+        $this->get('/production?date='.today()->addDay()->format('Y-m-d'))->assertOk()->assertSee('Ali')->assertSee('Sara');
         $this->put('/staff/sales', ['date' => today()->format('Y-m-d'), 'names' => 'Cannot add'])->assertForbidden();
         $data = BoardSchema::empty('production');
         $data['roster']['rows'][0] = ['Former staff', 'P', 'Harvest', '', '', '', '', '', ''];
@@ -156,11 +156,66 @@ class WarehouseTest extends TestCase
         $data = BoardSchema::empty('production');
         $data['tables']['forecast']['rows'] = [['Farmer', 'Papaya', '42', '2026-12-28', '2026-12-30T08:00', 'Ali']];
         $this->putJson('/boards/2026-12-28/production', ['version' => 0, 'data' => $data])->assertOk();
-        $response = $this->get('/?date=2026-12-28')->assertOk()->assertSee('Papaya')->assertSee('42');
+        $response = $this->get('/production?date=2026-12-28')->assertOk()->assertSee('Papaya')->assertSee('42');
         foreach ($days as $day) {
             $response->assertSee('data-forecast-day="'.$day.'"', false);
         }
         $this->assertSame('2026-12-30', BoardSchema::scheduledDate($data['tables']['forecast']['rows'][0]));
+    }
+
+    public function test_production_calendar_shares_notes_and_handover_without_showing_attendance(): void
+    {
+        $date = today()->format('Y-m-d');
+        $data = BoardSchema::empty('production');
+        $data['note'] = 'Delivery team: prepare crates for the papaya harvest.';
+        $data['roster']['rows'][0] = ['Retained attendance', 'P', 'Saved assignment', '', '', '', '', '', ''];
+        $data['handoverRows'][0] = ['Production', 'Confirm boat booking', 'Planner', 'Tomorrow 08:00', 'To do'];
+        $this->actingAs($this->user('production'))->putJson("/boards/$date/production", ['version' => 0, 'data' => $data])->assertOk();
+        $this->get('/production')->assertOk()->assertSee('Production handover')->assertSee('Confirm boat booking')
+            ->assertSee('Upcoming work')->assertDontSee('Staff &amp; hourly assignments', false)->assertDontSee('attendance-summary', false);
+        $this->assertSame($data['roster']['rows'], DepartmentBoard::first()->data['roster']['rows']);
+
+        $this->actingAs($this->user('sales'))->get('/')->assertOk()->assertSee($data['note'])->assertSee('/production');
+        $this->get('/production')->assertOk()->assertSee($data['note'])->assertSee('Confirm boat booking')
+            ->assertDontSee('name="data[note]"', false);
+        $this->putJson("/boards/$date/production", ['version' => 1, 'data' => $data])->assertForbidden();
+        $this->actingAs($this->user('admin'))->get('/production')->assertOk()->assertSee('name="data[note]"', false);
+    }
+
+    public function test_production_work_forecast_includes_separate_harvest_and_arrival_days(): void
+    {
+        $data = BoardSchema::empty('production');
+        $data['tables']['forecast']['rows'] = [['Island source', 'Forecast papaya', '80', '2026-12-29', '2026-12-31T09:30', 'Planner']];
+        DepartmentBoard::create(['department' => 'production', 'date' => '2026-12-28', 'data' => $data, 'version' => 1]);
+        $response = $this->actingAs($this->user('sales'))->get('/production?date=2026-12-28')->assertOk();
+        $document = new \DOMDocument;
+        @$document->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($document);
+        $harvest = $xpath->query('//*[@data-work-day="2026-12-29"]')->item(0)->textContent;
+        $arrival = $xpath->query('//*[@data-work-day="2026-12-31"]')->item(0)->textContent;
+        $this->assertStringContainsString('Harvest', $harvest);
+        $this->assertStringContainsString('Forecast papaya', $harvest);
+        $this->assertStringContainsString('Arrival 09:30', $arrival);
+        $this->assertStringContainsString('80 kg', $arrival);
+        $this->assertCount(7, $xpath->query('//*[@data-work-day]'));
+    }
+
+    public function test_production_plans_and_handover_continue_on_a_new_day_without_rewriting_history(): void
+    {
+        $data = BoardSchema::empty('production');
+        $data['note'] = 'Prepare for tomorrow delivery';
+        $data['tables']['forecast']['rows'] = [['Source', 'Papaya', '90', '2026-12-29', '2026-12-30T08:00', 'Planner']];
+        $data['handoverRows'][0] = ['Production', 'Arrange unloading', 'Lead', '2026-12-30', 'To do'];
+        DepartmentBoard::create(['department' => 'production', 'date' => '2026-12-28', 'data' => $data, 'version' => 3]);
+        $view = app(BoardStore::class)->view('2026-12-29');
+        $production = $view['sections']['production'];
+        $this->assertNull($production['record']);
+        $this->assertSame($data['tables'], $production['data']['tables']);
+        $this->assertSame($data['note'], $production['data']['note']);
+        $this->assertSame($data['handoverRows'], $production['data']['handoverRows']);
+        $this->actingAs($this->user('production'))->putJson('/boards/2026-12-29/production', ['version' => 0, 'data' => $production['data']])->assertOk();
+        $this->assertDatabaseCount('department_boards', 2);
+        $this->assertSame(3, DepartmentBoard::whereDate('date', '2026-12-28')->first()->version);
     }
 
     public function test_handover_ownership_cannot_be_forged(): void

@@ -19,7 +19,7 @@ class BoardController extends Controller
         $request->validate(['date' => 'nullable|date_format:Y-m-d']);
         $date = $request->query('date') ?: now()->format('Y-m-d');
 
-        return view('board', ['date' => $date, 'comments' => collect(array_keys(BoardSchema::DEPARTMENTS))->mapWithKeys(fn ($department) => [$department => DepartmentComment::with('author')->where('department', $department)->whereDate('board_date', $date)->latest()->limit(3)->get()]), ...$store->view($date)]);
+        return view('board', ['productionPage' => $request->routeIs('production'), 'date' => $date, 'comments' => collect(array_keys(BoardSchema::DEPARTMENTS))->mapWithKeys(fn ($department) => [$department => DepartmentComment::with('author')->where('department', $department)->whereDate('board_date', $date)->latest()->limit(3)->get()]), ...$store->view($date)]);
     }
 
     public function update(Request $request, string $date, string $department, BoardStore $store): JsonResponse|RedirectResponse
@@ -27,6 +27,9 @@ class BoardController extends Controller
         Gate::authorize('edit-department', $department);
         validator(['date' => $date], ['date' => 'required|date_format:Y-m-d'])->validate();
         $keys = ['roster', 'tables', 'handoverRows'];
+        if ($department === 'production') {
+            $keys[] = 'note';
+        }
         if ($department === 'sales') {
             $keys[] = 'metrics';
         }
@@ -51,6 +54,9 @@ class BoardController extends Controller
             $rules["data.tables.$key.rows"] = 'present|array|max:200';
             $rules["data.tables.$key.rows.*"] = 'required|array|size:'.count($table['headers']);
             $rules["data.tables.$key.rows.*.*"] = 'nullable|string|max:2000';
+        }
+        if ($department === 'production') {
+            $rules['data.note'] = 'nullable|string|max:10000';
         }
         if ($department === 'sales') {
             $rules['data.metrics'] = 'required|array|size:6';

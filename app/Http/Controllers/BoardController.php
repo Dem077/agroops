@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Conversation;
 use App\Models\DepartmentComment;
+use App\Models\StaffMember;
+use App\Models\User;
 use App\Services\BoardStore;
 use App\Support\BoardSchema;
 use Illuminate\Contracts\View\View;
@@ -19,7 +22,16 @@ class BoardController extends Controller
         $request->validate(['date' => 'nullable|date_format:Y-m-d']);
         $date = $request->query('date') ?: now()->format('Y-m-d');
 
-        return view('board', ['productionPage' => $request->routeIs('production'), 'date' => $date, 'comments' => collect(array_keys(BoardSchema::DEPARTMENTS))->mapWithKeys(fn ($department) => [$department => DepartmentComment::with('author')->where('department', $department)->whereDate('board_date', $date)->latest()->limit(3)->get()]), ...$store->view($date)]);
+        $remarkRecipients = [];
+        foreach (array_keys(BoardSchema::DEPARTMENTS) as $department) {
+            $remarkRecipients[$department] = collect();
+            if ($request->user()->can('manage-staff', $department)) {
+                $members = StaffMember::where('department', $department)->where('active', true)->where('on_daily_board', true)->whereNotNull('user_id')->select('user_id');
+                $remarkRecipients[$department] = User::whereIn('id', $members)->where('id', '!=', $request->user()->id)->where('active', true)->whereNotNull('approved_at')->where('role', '!=', 'pending')->orderBy('name')->get();
+            }
+        }
+
+        return view('board', ['productionGroup' => $request->user()->conversations()->where('system_key', Conversation::DEPARTMENT_GROUP)->first(), 'remarkRecipients' => $remarkRecipients, 'productionPage' => $request->routeIs('production'), 'date' => $date, 'comments' => collect(array_keys(BoardSchema::DEPARTMENTS))->mapWithKeys(fn ($department) => [$department => DepartmentComment::with('author')->where('department', $department)->whereDate('board_date', $date)->latest()->limit(3)->get()]), ...$store->view($date)]);
     }
 
     public function update(Request $request, string $date, string $department, BoardStore $store): JsonResponse|RedirectResponse

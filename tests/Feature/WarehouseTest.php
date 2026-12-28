@@ -177,9 +177,9 @@ class WarehouseTest extends TestCase
 
         $this->actingAs($this->user('sales'))->get('/')->assertOk()->assertSee($data['note'])->assertSee('/production');
         $this->get('/production')->assertOk()->assertSee($data['note'])->assertDontSee('Production handover')
-            ->assertDontSee('name="data[note]"', false);
+            ->assertDontSee('name="production_note"', false);
         $this->putJson("/boards/$date/production", ['version' => 1, 'data' => $data])->assertForbidden();
-        $this->actingAs($this->user('admin'))->get('/production')->assertOk()->assertSee('name="data[note]"', false);
+        $this->actingAs($this->user('admin'))->get('/production')->assertOk()->assertSee('name="production_note"', false);
     }
 
     public function test_seven_day_production_calendar_shows_only_harvest_dates(): void

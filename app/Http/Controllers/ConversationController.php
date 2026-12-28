@@ -28,6 +28,7 @@ class ConversationController extends Controller
 
     private function inboxConversations(Request $request): LengthAwarePaginator
     {
+        Conversation::where('system_key', Conversation::DEPARTMENT_GROUP)->first()?->syncDepartmentParticipants();
         $conversations = $request->user()->conversations()->with(['participants', 'latestMessage'])->orderByDesc('conversations.updated_at')->orderByDesc('conversations.id')->paginate(30);
         foreach ($conversations as $conversation) {
             $conversation->unread_count = $conversation->messages()->where('id', '>', $conversation->pivot->last_read_message_id)->where('user_id', '!=', $request->user()->id)->count();
@@ -96,6 +97,7 @@ class ConversationController extends Controller
 
     public function authorizeMember(Request $request, Conversation $conversation): void
     {
+        $conversation->syncDepartmentParticipants();
         abort_unless($conversation->participants()->where('users.id', $request->user()->id)->exists(), 404);
     }
 

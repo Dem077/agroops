@@ -1348,3 +1348,33 @@ body.is-tv .app-nav { display:none; }
 .calendar-editor-heading button { width:36px; height:36px; border:0; border-radius:50%; background:#eff5f1; color:#346f55; font-size:24px; cursor:pointer; }
 
 .table-scroll td.legacy-arrival-field { display:none!important; }
+.schedule-remarks { margin-top:18px; padding:18px; background:#f5f9f6; border:1px solid #dce7df; border-radius:14px; }
+.schedule-remarks > header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.schedule-remarks h3 { margin:0; font-size:16px; }
+.schedule-remarks p { margin:6px 0 0; color:#7b9184; font-size:12px; }
+.schedule-remarks form { display:grid; gap:12px; }
+.schedule-remarks label { display:flex; flex-direction:column; gap:7px; font-size:12px; font-weight:600; }
+.schedule-remarks select,.schedule-remarks textarea { font:inherit; font-size:14px; width:100%; box-sizing:border-box; border:1px solid #d7e3db; border-radius:10px; padding:12px; background:#fff; color:#28543f; }
+.schedule-remarks-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.schedule-remarks-actions small { color:#7b9184; font-size:11px; }
+@media(max-width:767px) {
+ .dashboard-board .roster-module .roster-table { overflow:visible; margin:0; padding:10px; }
+ .dashboard-board .roster-module .roster-table table.mobile-cards { display:block; width:100%; min-width:0; table-layout:auto; }
+ .dashboard-board .roster-module .roster-table .mobile-cards thead { display:none; }
+ .dashboard-board .roster-module .roster-table .mobile-cards tbody { display:grid; gap:12px; }
+ .dashboard-board .roster-module .roster-table .mobile-cards tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; padding:14px; background:#fff; border:1px solid #e0e8e3; border-radius:12px; }
+ .dashboard-board .roster-module .roster-table .mobile-cards td { display:flex; flex-direction:column; width:auto; min-width:0; padding:0; border:0; background:transparent; height:auto; text-align:left; position:static; box-shadow:none; }
+ .dashboard-board .roster-module .roster-table .mobile-cards td:first-child { grid-column:1/-1; }
+ .dashboard-board .roster-module .roster-table .mobile-cards td:nth-child(2) { grid-column:1/-1; width:auto; }
+ .dashboard-board .roster-module .roster-table .mobile-cards td::before { display:block; content:attr(data-label); font-size:11px; font-weight:600; margin-bottom:6px; color:#789083; }
+ .dashboard-board .roster-module .roster-table .mobile-cards input,.dashboard-board .roster-module .roster-table .mobile-cards select { width:100%; min-width:0; max-width:100%; box-sizing:border-box; min-height:44px; height:auto; padding:10px; border:1px solid #dce6df; border-radius:8px; background:#f7faf8; font-size:16px; text-align:left; appearance:auto; }
+ .dashboard-board .roster-module .roster-table .readonly-cell { min-height:30px; padding:7px 10px; background:#f6f9f7; border-radius:8px; font-size:14px; }
+ .dashboard-board .roster-module .roster-table td:first-child .readonly-cell { font-size:16px; font-weight:700; background:transparent; padding:0; }
+ .dashboard-board .roster-module .roster-table .table-empty-row td { grid-column:1/-1; }
+ .dashboard-board .roster-module .roster-table .table-empty-row td::before { display:none; }
+ .schedule-remarks { padding:14px; }
+ .schedule-remarks select,.schedule-remarks textarea { font-size:16px; }
+ .schedule-remarks-actions { align-items:stretch; flex-direction:column; }
+}
+.shared-production-note .production-note-text { margin:12px 0; padding:0; font-size:14px; color:#315740; }
+.shared-group-link { display:inline-block; margin:0 0 16px; color:#276d50; font-size:13px; }

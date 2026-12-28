@@ -41,14 +41,11 @@
                     @else<section class="module module-card" id="{{ $department }}-{{ $key }}"><div class="module-heading"><h3>{{ $table['title'] }}</h3>@if($key === 'inventory')<label class="counted-at">Counted at<input type="time" name="data[countedAt]" value="{{ $data['countedAt'] ?? '' }}" aria-label="Inventory counted at" @readonly(!$editable)></label>@endif</div><x-board-table :headers="$table['headers']" :rows="$data['tables'][$key]['rows']" :prefix="'data[tables]['.$key.'][rows]'" :label="$table['title']" :table-key="$key" :editable="$editable" />@if($key === 'inventory')<p class="module-note">Closing = Opening + Received − Dispatched − Disposed ± Adjustments</p>@endif</section>@endif
                 @endforeach
                 </div>
-                @if($productionPage)
-                    <section class="module module-card production-note"><div class="module-heading"><h3>Production note</h3><span>Shared with all departments</span></div>
-                        @if($editable)<label class="production-note-field"><span class="sr-only">Production note for all staff</span><textarea name="data[note]" rows="4" maxlength="10000" placeholder="Share harvest updates or instructions for other departments…">{{ $data['note'] ?? '' }}</textarea></label>@else<p class="production-note-text">{{ ($data['note'] ?? '') ?: 'No production note shared yet.' }}</p>@endif
-                    </section>
-
-                @endif
+                @if($productionPage)<input type="hidden" name="data[note]" value="{{ $data['note'] ?? '' }}">@endif
                 <noscript>@if($editable)<button type="submit" class="primary-button">Save {{ $title }}</button>@endif</noscript>
             </form>
+            @if($productionPage)<x-production-note :note="$data['note'] ?? ''" :date="$date" :conversation="$productionGroup" />@endif
+            <x-schedule-remarks :department="$department" :date="$date" :recipients="$remarkRecipients[$department]" />
         </section>
     @endforeach
     </div>

@@ -23,6 +23,40 @@ class StaffDirectoryTest extends TestCase
         return ['name' => 'Fixture Staff Member', 'designation' => 'Executive', 'phone' => '+960 7771234', 'email' => 'ali@example.test', 'active' => true];
     }
 
+    public function test_search_matches_partial_names_staff_ids_and_formatted_phone_numbers(): void
+    {
+        $member = StaffMember::create([...$this->details(), 'normalized_name' => 'fixture staff member', 'department' => 'production', 'staff_number' => '0046']);
+        StaffMember::create(['name' => 'Unrelated Colleague', 'normalized_name' => 'unrelated colleague', 'department' => 'sales', 'staff_number' => '0099', 'phone' => '+960 7000000']);
+        $this->actingAs($this->user('admin'));
+
+        foreach (['fixture staff member', '  StAfF MeM  ', '0046', '46', '7771234', '+960 (777) 1234', '777-1234'] as $search) {
+            $this->get('/staff?'.http_build_query(['q' => $search]))->assertOk()
+                ->assertViewHas('members', fn ($members) => $members->modelKeys() === [$member->id]);
+        }
+
+        foreach ([['q' => '%'], ['q' => '_'], ['q' => '7771234', 'department' => 'sales']] as $filters) {
+            $this->get('/staff?'.http_build_query($filters))->assertOk()
+                ->assertViewHas('members', fn ($members) => $members->isEmpty());
+        }
+    }
+
+    public function test_basic_staff_can_search_names_and_ids_without_searching_private_contacts(): void
+    {
+        $member = StaffMember::create([...$this->details(), 'normalized_name' => 'fixture staff member', 'department' => 'production', 'staff_number' => '0046']);
+        $this->actingAs(User::factory()->create(['role' => 'staff', 'department' => 'sales']));
+
+        foreach (['staff mem', '0046'] as $search) {
+            $this->get('/staff?'.http_build_query(['q' => $search]))->assertOk()
+                ->assertViewHas('members', fn ($members) => $members->modelKeys() === [$member->id])
+                ->assertDontSee('+960 7771234')->assertDontSee('ali@example.test');
+        }
+
+        foreach (['7771234', '+960 (777) 1234', 'ali@example.test'] as $search) {
+            $this->get('/staff?'.http_build_query(['q' => $search]))->assertOk()
+                ->assertViewHas('members', fn ($members) => $members->isEmpty());
+        }
+    }
+
     public function test_staff_contacts_are_saved_by_their_department_and_visible_to_every_logged_in_role(): void
     {
         $this->actingAs($this->user('production'))->post('/staff/production/members', $this->details())->assertRedirect();

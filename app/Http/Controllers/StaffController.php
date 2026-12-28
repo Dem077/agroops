@@ -23,11 +23,16 @@ class StaffController extends Controller
             $query->where('department', $request->input('department'));
         }
         if ($request->filled('q')) {
-            $term = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $request->input('q')).'%';
-            $query->where(function ($q) use ($term, $request) {
+            $search = trim($request->input('q'));
+            $term = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
+            $phoneDigits = preg_match('/^[+0-9() .\/,;-]+$/', $search) ? preg_replace('/[^0-9]/', '', $search) : '';
+            $query->where(function ($q) use ($term, $request, $phoneDigits) {
                 $q->whereLike('name', $term)->orWhereLike('designation', $term)->orWhereLike('staff_number', $term);
                 if ($request->user()->can('view-staff-contacts')) {
                     $q->orWhereLike('phone', $term)->orWhereLike('email', $term);
+                    if ($phoneDigits !== '') {
+                        $q->orWhereRaw("regexp_replace(phone, '[^0-9/,;]', '', 'g') LIKE ?", ['%'.$phoneDigits.'%']);
+                    }
                 }
             });
         }

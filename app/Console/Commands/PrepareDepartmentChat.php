@@ -21,6 +21,9 @@ class PrepareDepartmentChat extends Command
             return self::FAILURE;
         }
         $group = Conversation::firstOrCreate(['system_key' => Conversation::DEPARTMENT_GROUP], ['type' => 'group', 'name' => 'Sales, Marketing, Operations & Production', 'created_by' => $admin->id]);
+        if ($group->name !== 'Sales, Marketing, Operations & Production') {
+            $group->update(['name' => 'Sales, Marketing, Operations & Production']);
+        }
         $group->syncDepartmentParticipants();
         $this->info('Shared department group ready. No messages sent.');
 

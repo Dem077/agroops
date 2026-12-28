@@ -1441,3 +1441,16 @@ body:has(main.messenger) { --page-container-width:1600px; --page-container-paddi
  .dashboard-board .sales .sales-planning-module .table-empty-row td::before { display:none; }
  .dashboard-board .sales .sales-planning-module .module-heading { flex-wrap:wrap; }
 }
+
+/* Sales follows the same calendar and daily-schedule layout as Production. */
+.dashboard-board[data-sales-calendar] { max-width:1200px; }
+body:has(main[data-sales-calendar]) { --page-container-width:1200px; }
+.dashboard-board[data-sales-calendar] .sales .department-form { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+.dashboard-board[data-sales-calendar] .sales .sales-agenda { grid-column:1/-1; order:-3; }
+.dashboard-board[data-sales-calendar] .sales .roster-module { grid-column:1/-1; order:-2; }
+.dashboard-board[data-sales-calendar] .sales .sales-metrics-card { grid-column:1/-1; order:0; }
+.dashboard-board[data-sales-calendar] .sales .sales-planning-module { grid-column:1/-1; }
+@media(max-width:767px) {
+ .dashboard-board[data-sales-calendar] .roster-module .module-heading { flex-wrap:wrap; }
+ .dashboard-board[data-sales-calendar] .roster-module .module-heading > span { display:block; font-size:11px; }
+}

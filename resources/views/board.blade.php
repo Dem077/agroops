@@ -3,7 +3,7 @@
 @section('content')
 @php $sections = [$selectedDepartment => $sections[$selectedDepartment]]; @endphp
 <div id="board-stage">
-<main class="app-shell board-workspace dashboard-board" id="board-shell" data-board-view="{{ $selectedDepartment }}" @if($productionPage) data-production-calendar @endif>
+<main class="app-shell board-workspace dashboard-board" id="board-shell" data-board-view="{{ $selectedDepartment }}" @if($productionPage) data-production-calendar @elseif($selectedDepartment === 'sales') data-sales-calendar @endif>
     @if(session('status'))<div class="success-banner" role="status">{{ session('status') }}</div>@endif
     @if($errors->any())<div class="error-banner" role="alert">{{ $errors->first() }}</div>@endif
     <div class="error-banner" data-save-error role="alert" hidden></div>
@@ -12,7 +12,7 @@
             <a href="{{ $key === 'production' ? route('production', ['date'=>$date]) : route('board', ['department'=>$key, 'date'=>$date]) }}" data-leave-board @if($selectedDepartment === $key) aria-current="page" @endif>{{ $label }}</a>
         @endforeach
     </nav>
-    @if($productionPage)<header class="production-page-heading"><div><h1>Harvest calendar</h1><span>Plan harvests for the next seven days.</span></div></header>@endif
+    @if($productionPage || $selectedDepartment === 'sales')<header class="production-page-heading"><div><h1>{{ $productionPage ? 'Harvest calendar' : 'Sales calendar' }}</h1><span>{{ $productionPage ? 'Plan harvests for the next seven days.' : 'Plan orders and customer follow-ups for the next seven days.' }}</span></div></header>@endif
     <div class="department-grid">
     @foreach($sections as $department=>$section)
         @php
@@ -21,7 +21,7 @@
             foreach($data['roster']['rows'] as $row) { if(trim($row[0] ?? '') !== '') { $total++; if(array_key_exists($row[1] ?? '',$counts)) $counts[$row[1]]++; } }
         @endphp
         <section class="department {{ $department === 'production' ? 'warehouse' : $department }}" id="{{ $department }}" data-department="{{ $department }}">
-            @if(!$productionPage)<header class="department-heading"><h2>{{ $title }}</h2><span class="department-strapline">{{ $editable ? 'Can edit' : 'View only' }}</span><a class="department-directory-action" data-leave-board href="{{ route('staff.index',['department'=>$department]) }}">Staff contacts <span>{{ count($section['staff']) }}</span></a></header>
+            @if($department === 'operations')<header class="department-heading"><h2>{{ $title }}</h2><span class="department-strapline">{{ $editable ? 'Can edit' : 'View only' }}</span><a class="department-directory-action" data-leave-board href="{{ route('staff.index',['department'=>$department]) }}">Staff contacts <span>{{ count($section['staff']) }}</span></a></header>
             @if($department === 'operations')<div class="attendance-summary"><div class="attendance-card total"><b>Total roster</b><strong data-count="total">{{ $total }}</strong></div>@foreach(['P'=>'Present','L'=>'Leave','S'=>'Sick','O'=>'Off','A'=>'Absent'] as $letter=>$meaning)<div class="attendance-card"><b>{{ $meaning }} ({{ $letter }})</b><strong data-count="{{ $letter }}">{{ $counts[$letter] }}</strong></div>@endforeach</div>
             @endif
             @endif

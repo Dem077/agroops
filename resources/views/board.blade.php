@@ -3,7 +3,7 @@
 <div id="board-stage">
 <main class="app-shell board-workspace" id="board-shell">
     <header class="page-header board-toolbar">
-        <h1 class="board-title">Daily board</h1>
+        <div class="board-intro"><h1 class="board-title">Department overview</h1><p>Attendance, tasks and department updates for the selected date.</p></div>
         <div class="header-right">
             <div class="board-meta">
                 <form method="get" id="date-form"><label>Date<input type="date" name="date" value="{{ $date }}" required data-board-date></label><input type="hidden" name="tv" value="{{ request('tv') ? 1 : 0 }}"><button class="sr-only" type="submit">Open date</button></form>

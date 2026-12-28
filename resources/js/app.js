@@ -167,7 +167,8 @@ document.querySelectorAll('[data-password-toggle]').forEach(button => {
 const stage = document.getElementById('board-stage');
 const shell = document.getElementById('board-shell');
 const tvButton = document.querySelector('[data-tv-toggle]');
-let tvMode = new URLSearchParams(location.search).get('tv') === '1';
+const mobileLayout = window.matchMedia('(max-width: 700px)');
+let tvMode = !mobileLayout.matches && new URLSearchParams(location.search).get('tv') === '1';
 function fitTv() {
     if (!shell || !tvMode) return;
     shell.style.zoom = String(Math.min(innerWidth / Math.max(1920, shell.scrollWidth), innerHeight / Math.max(1, shell.offsetHeight)));
@@ -186,6 +187,7 @@ if (shell) {
     tvButton.addEventListener('click', () => { tvMode = !tvMode; setTv(); });
     new ResizeObserver(fitTv).observe(shell);
     window.addEventListener('resize', fitTv);
+    mobileLayout.addEventListener('change', () => { if (mobileLayout.matches) { tvMode = false; setTv(); } });
     setTv();
 }
 
@@ -287,4 +289,44 @@ conversationForm?.addEventListener('change', event => {
     if (direct && event.target.matches('input[name="participants[]"]') && event.target.checked) members.forEach(input => { if (input !== event.target) input.checked = false; });
     if (direct && event.target.name === 'type') { let kept = false; members.forEach(input => { if (input.checked) { input.checked = !kept; kept = true; } }); }
     conversationForm.elements.name.required = !direct;
+});
+
+
+const menuToggle = document.querySelector('[data-menu-toggle]');
+const appNavigation = document.getElementById('app-navigation');
+function closeNavigation() {
+    menuToggle?.setAttribute('aria-expanded', 'false');
+    menuToggle?.setAttribute('aria-label', 'Open navigation');
+    appNavigation?.classList.remove('is-open');
+}
+menuToggle?.addEventListener('click', () => {
+    const expanded = menuToggle.getAttribute('aria-expanded') !== 'true';
+    menuToggle.setAttribute('aria-expanded', String(expanded));
+    menuToggle.setAttribute('aria-label', expanded ? 'Close navigation' : 'Open navigation');
+    appNavigation.classList.toggle('is-open', expanded);
+});
+appNavigation?.addEventListener('click', event => { if (event.target.closest('a')) closeNavigation(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeNavigation(); });
+document.addEventListener('click', event => { if (!event.target.closest('.app-nav')) closeNavigation(); });
+
+function selectMobileDepartment() {
+    if (!shell) return;
+    const selected = ['production', 'operations', 'sales', 'handover'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'production';
+    shell.dataset.mobileSection = selected;
+    document.querySelectorAll('.mobile-nav a[href^="#"]').forEach(link => {
+        if (link.hash === `#${selected}`) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+    });
+}
+window.addEventListener('hashchange', selectMobileDepartment);
+selectMobileDepartment();
+
+document.querySelectorAll('.mobile-nav a[href^="#"]').forEach(link => {
+    link.addEventListener('click', event => {
+        if (!shell || !mobileLayout.matches) return;
+        event.preventDefault();
+        history.replaceState(null, '', link.hash);
+        selectMobileDepartment();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
 });

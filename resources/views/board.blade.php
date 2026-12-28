@@ -1,10 +1,9 @@
 @extends('layout')
 @section('content')
 <div id="board-stage">
-<main class="app-shell" id="board-shell">
-    <div class="top-line"></div>
-    <header class="page-header">
-        <div class="identity"><div class="brand"><img class="brand-logo" src="/agro-logo.svg" alt="Agro National"></div><div><p class="eyebrow">AGRONAT · DAILY OPERATIONS</p><h1>Daily activity whiteboard</h1><p class="subtitle">Production <span>/</span> Operations <span>/</span> Sales</p></div></div>
+<main class="app-shell board-workspace" id="board-shell">
+    <header class="page-header board-toolbar">
+        <h1 class="board-title">Daily board</h1>
         <div class="header-right">
             <div class="board-meta">
                 <form method="get" id="date-form"><label>Date<input type="date" name="date" value="{{ $date }}" required data-board-date></label><input type="hidden" name="tv" value="{{ request('tv') ? 1 : 0 }}"><button class="sr-only" type="submit">Open date</button></form>
@@ -16,14 +15,12 @@
                 </form>
                 <div class="updated-meta"><span>Updated at</span><strong data-updated>{{ collect($sections)->pluck('record.updated_at')->filter()->max()?->format('H:i') ?? '—' }}</strong></div>
             </div>
-            <div class="user-actions"><span class="save-state" aria-live="polite" data-global-status><i></i>All changes saved</span><a class="logout-button header-staff-link" data-leave-board href="{{ route('staff.index') }}">Staff directory</a><button type="button" class="logout-button" data-tv-toggle aria-pressed="false">TV view</button><button type="button" class="logout-button" data-install hidden>Install app</button><span class="signed-in">{{ auth()->user()->name }}</span><form method="post" action="{{ route('logout') }}" data-navigate>@csrf<button class="logout-button">Sign out</button></form></div>
+            <div class="user-actions"><span class="save-state" aria-live="polite" data-global-status><i></i>All changes saved</span><button type="button" class="logout-button" data-tv-toggle aria-pressed="false">TV view</button><button type="button" class="logout-button" data-install hidden>Install app</button></div>
         </div>
     </header>
     @if(session('status'))<div class="success-banner" role="status">{{ session('status') }}</div>@endif
     @if($errors->any())<div class="error-banner" role="alert">{{ $errors->first() }}</div>@endif
     <div class="error-banner" data-save-error role="alert" hidden></div>
-    <p class="access-note">Everyone can view the full board. {{ auth()->user()->role === 'admin' ? 'Admin can edit every department.' : (auth()->user()->role === 'hod' ? 'You can manage '.\App\Support\BoardSchema::departments()[auth()->user()->department].' as HOD.' : 'You have read-only access.') }}</p>
-    <nav class="dayline" aria-label="Daily check-in schedule">@foreach(['08:00'=>['Opening','Attendance · arrivals · assignments'],'11:00'=>['Progress check','Stock · logistics · sales'],'14:30'=>['Closing review','Stock · waste · payments'],'15:00'=>['Handover','Confirm owners for unfinished work']] as $time=>$event)<div><strong>{{ $time }}</strong><span><b>{{ $event[0] }}</b><small>{{ $event[1] }}</small></span></div>@endforeach</nav>
     <nav class="quick-nav" aria-label="Board sections">@foreach(\App\Support\BoardSchema::DEPARTMENTS as $key=>$title)<a href="#{{ $key }}">{{ $title }}</a>@endforeach<a href="#handover">Handover</a></nav>
     <div class="department-grid">
     @foreach($sections as $department=>$section)

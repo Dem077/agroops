@@ -1,20 +1,18 @@
 @extends('layout')
-@section('title', $productionPage ? 'Production calendar · AgroNAT' : 'Overview · AgroNAT')
+@section('title', \App\Support\BoardSchema::DEPARTMENTS[$selectedDepartment].' · AgroNAT')
 @section('content')
-@php $productionSection = $sections['production']; $sections = array_filter($sections, fn($section, $key) => $productionPage ? $key === 'production' : $key !== 'production', ARRAY_FILTER_USE_BOTH); @endphp
+@php $sections = [$selectedDepartment => $sections[$selectedDepartment]]; @endphp
 <div id="board-stage">
-<main class="app-shell board-workspace dashboard-board" id="board-shell" @if($productionPage) data-production-calendar @endif>
+<main class="app-shell board-workspace dashboard-board" id="board-shell" data-board-view="{{ $selectedDepartment }}" @if($productionPage) data-production-calendar @endif>
     @if(session('status'))<div class="success-banner" role="status">{{ session('status') }}</div>@endif
     @if($errors->any())<div class="error-banner" role="alert">{{ $errors->first() }}</div>@endif
     <div class="error-banner" data-save-error role="alert" hidden></div>
-    @if($productionPage)
-    <header class="production-page-heading"><div><p>Production planning</p><h1>Harvest calendar</h1><span>Plan harvests for the next seven days.</span></div><a href="{{ route('board') }}" data-leave-board>Overview</a></header>
-    @else
-    <nav class="board-view-tabs" aria-label="Department views"><button type="button" data-board-section="all" aria-pressed="true">Overview</button><a href="{{ route('production') }}" data-leave-board>Production calendar</a>@foreach(['operations'=>'Operations','sales'=>'Sales'] as $key=>$title)<button type="button" data-board-section="{{ $key }}" aria-pressed="false">{{ $title }}</button>@endforeach<button type="button" data-board-section="handover" aria-pressed="false">Handover</button></nav>
-    @endif
-    @if(!$productionPage)
-    <aside class="production-shared-update"><div><h2>From Production</h2><p>{{ ($productionSection['data']['note'] ?? '') ?: 'Harvest planning and production updates.' }}</p></div><a href="{{ route('production') }}" data-leave-board>Production calendar →</a></aside>
-    @endif
+    <nav class="board-view-tabs department-pills" aria-label="Departments">
+        @foreach(['production'=>'Production', 'sales'=>'Sales', 'operations'=>'Operations'] as $key=>$label)
+            <a href="{{ $key === 'production' ? route('production', ['date'=>$date]) : route('board', ['department'=>$key, 'date'=>$date]) }}" data-leave-board @if($selectedDepartment === $key) aria-current="page" @endif>{{ $label }}</a>
+        @endforeach
+    </nav>
+    @if($productionPage)<header class="production-page-heading"><div><h1>Harvest calendar</h1><span>Plan harvests for the next seven days.</span></div></header>@endif
     <div class="department-grid">
     @foreach($sections as $department=>$section)
         @php

@@ -374,81 +374,22 @@ conversationForm?.addEventListener('change', event => {
 });
 
 
-const menuToggle = document.querySelector('[data-menu-toggle]');
-const appNavigation = document.getElementById('app-navigation');
-const menuBackdrop = document.querySelector('[data-menu-backdrop]');
-const menuClose = document.querySelector('[data-menu-close]');
-function closeNavigation(restoreFocus = true) {
-    const wasOpen = menuToggle?.getAttribute('aria-expanded') === 'true';
-    menuToggle?.setAttribute('aria-expanded', 'false');
-    menuToggle?.setAttribute('aria-label', 'Open navigation');
-    appNavigation?.classList.remove('is-open');
-    menuBackdrop?.classList.remove('is-open');
-    document.body.classList.remove('navigation-open');
-    if (appNavigation) {
-        appNavigation.inert = mobileLayout.matches;
-        appNavigation.removeAttribute('aria-modal');
-        appNavigation.removeAttribute('role');
-    }
-    if (wasOpen && restoreFocus) menuToggle.focus();
-}
-menuToggle?.addEventListener('click', () => {
-    if (menuToggle.getAttribute('aria-expanded') === 'true') { closeNavigation(); return; }
-    menuToggle.setAttribute('aria-expanded', 'true');
-    menuToggle.setAttribute('aria-label', 'Close navigation');
-    appNavigation.inert = false;
-    appNavigation.setAttribute('role', 'dialog');
-    appNavigation.setAttribute('aria-modal', 'true');
-    appNavigation.classList.add('is-open');
-    menuBackdrop.classList.add('is-open');
-    document.body.classList.add('navigation-open');
-    menuClose.focus();
-});
-menuClose?.addEventListener('click', () => closeNavigation());
-menuBackdrop?.addEventListener('click', () => closeNavigation());
-appNavigation?.addEventListener('click', event => { if (event.target.closest('a')) closeNavigation(false); });
-document.addEventListener('keydown', event => {
-    if (menuToggle?.getAttribute('aria-expanded') !== 'true') return;
-    if (event.key === 'Escape') { event.preventDefault(); closeNavigation(); }
-    if (event.key === 'Tab') {
-        const controls = [...appNavigation.querySelectorAll('a[href], button')].filter(control => control.getClientRects().length);
-        const first = controls[0], last = controls.at(-1);
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    }
-});
-mobileLayout.addEventListener('change', () => closeNavigation(false));
-closeNavigation(false);
-
-function selectBoardSection() {
-    if (!shell) return;
-    if (shell.hasAttribute('data-production-calendar')) { shell.dataset.boardView = 'production'; return; }
-    const requested = location.hash.slice(1).split('-')[0];
-    const selected = ['all', 'production', 'operations', 'sales', 'handover'].includes(requested) ? requested : (mobileLayout.matches ? 'operations' : 'all');
-    shell.dataset.boardView = selected;
-    document.querySelectorAll('button[data-board-section]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.boardSection === selected)));
-}
-window.addEventListener('hashchange', selectBoardSection);
-mobileLayout.addEventListener('change', selectBoardSection);
-selectBoardSection();
-document.querySelectorAll('button[data-board-section]').forEach(button => button.addEventListener('click', () => {
-    history.replaceState(null, '', `#${button.dataset.boardSection}`);
-    selectBoardSection();
-}));
-
 const liveClock = document.querySelector('[data-live-clock]');
 if (liveClock) {
     const startedAt = Date.now();
     const serverTime = Date.parse(liveClock.dateTime);
+    const dateFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: liveClock.dataset.timezone, weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
     const clockFormatter = new Intl.DateTimeFormat('en-GB', {
         timeZone: liveClock.dataset.timezone,
-        weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
         hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true,
     });
     const tick = () => {
         const current = new Date(serverTime + Date.now() - startedAt);
         liveClock.dateTime = current.toISOString();
-        liveClock.textContent = clockFormatter.format(current);
+        const dateNode = liveClock.querySelector('[data-live-date]');
+        const timeNode = liveClock.querySelector('[data-live-time]');
+        if (dateNode && timeNode) { dateNode.textContent = dateFormatter.format(current); timeNode.textContent = clockFormatter.format(current); }
+        else liveClock.textContent = `${dateFormatter.format(current)} · ${clockFormatter.format(current)}`;
     };
     tick();
     setInterval(tick, 1000);

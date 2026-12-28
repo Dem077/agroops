@@ -1176,7 +1176,7 @@ body.is-tv .app-nav { display:none; }
 .dashboard-board .handover-grid { display:grid; grid-template-columns:1fr; gap:12px; }
 .dashboard-board .handover-section,.dashboard-board .department-discussions { margin-top:24px; }
 .dashboard-board[data-board-view=production] .department:not(.warehouse),.dashboard-board[data-board-view=operations] .department:not(.operations),.dashboard-board[data-board-view=sales] .department:not(.sales),.dashboard-board[data-board-view=handover] .department-grid { display:none; }
-.dashboard-board:not([data-board-view=all]):not([data-board-view=handover]) .handover-section { display:none; }
+
 .forecast-week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); padding:12px; gap:5px; }
 .forecast-week button { display:flex; flex-direction:column; align-items:center; gap:5px; border:1px solid #e1e9e4; border-radius:12px; padding:10px 2px; background:white; color:#688275; cursor:pointer; }
 .forecast-week button strong { font-size:20px; color:#244f3d; }
@@ -1378,3 +1378,33 @@ body.is-tv .app-nav { display:none; }
 }
 .shared-production-note .production-note-text { margin:12px 0; padding:0; font-size:14px; color:#315740; }
 .shared-group-link { display:inline-block; margin:0 0 16px; color:#276d50; font-size:13px; }
+
+.department-pills { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; max-width:520px; padding:5px; margin-bottom:22px; background:#edf4ef; border:1px solid #e0e9e3; border-radius:30px; gap:5px; }
+.board-view-tabs.department-pills > a { display:flex; align-items:center; justify-content:center; min-width:0; min-height:42px; padding:8px 12px; border-radius:24px; font-size:14px; font-weight:600; text-decoration:none; color:#608071; }
+.board-view-tabs.department-pills > a[aria-current=page] { color:white; background:#195c43; box-shadow:0 2px 6px #194f3f20; }
+@media(max-width:767px) {
+ .app-nav .app-nav-links { display:none!important; }
+ .app-nav { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; padding:10px 16px; }
+ .app-nav .app-nav-brand { grid-column:1; grid-row:1; justify-self:start; }
+ .app-nav .account-menu { grid-column:2; grid-row:1; justify-self:end; margin:0; }
+ .app-nav .nav-clock { grid-column:1/-1; grid-row:2; text-align:center; justify-self:center; }
+ .department-pills { max-width:none; margin-bottom:18px; }
+ .board-view-tabs.department-pills > a { font-size:13px; min-height:40px; padding:8px 6px; }
+}
+
+/* Logo, live clock and account stay aligned in the header. */
+.app-nav { display:grid; grid-template-columns:120px minmax(0,1fr) 120px; gap:8px 16px; }
+.app-nav .app-nav-brand { grid-column:1; grid-row:1; justify-self:start; }
+.app-nav .nav-clock { grid-column:2; grid-row:1; display:flex; flex-direction:column; align-items:center; justify-self:center; gap:3px; padding:0; font-size:12px; white-space:nowrap; }
+.app-nav .account-menu { grid-column:3; grid-row:1; justify-self:end; margin:0; }
+.app-nav .account-label { display:none; }
+.app-nav .app-nav-links { grid-column:1/-1; grid-row:2; justify-content:center; margin:0; }
+@media(max-width:767px) {
+ .app-nav { grid-template-columns:92px minmax(0,1fr) 92px; padding:10px 12px; min-height:66px; gap:6px; }
+ .app-nav .app-nav-brand { grid-column:1; grid-row:1; justify-self:start; }
+ .app-nav .app-nav-brand img { width:88px; height:38px; }
+ .app-nav .nav-clock { grid-column:2; grid-row:1; font-size:10px; line-height:1.4; gap:1px; }
+ .app-nav .nav-clock [data-live-time] { color:#295b45; font-weight:600; font-size:11px; }
+ .app-nav .account-menu { grid-column:3; grid-row:1; }
+ .app-nav .app-nav-links { display:none!important; }
+}

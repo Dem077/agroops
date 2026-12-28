@@ -53,9 +53,26 @@ class WarehouseTest extends TestCase
             DepartmentBoard::create(['department' => $role, 'date' => $date, 'data' => $data, 'version' => 1]);
         }
         foreach (['production', 'operations', 'sales', 'admin'] as $role) {
-            $response = $this->actingAs($this->user($role))->get('/?date='.$date);
-            $response->assertOk()->assertSee('Operations visible staff')->assertSee('Sales visible staff')->assertSee('manifest.webmanifest')->assertSee('mobile-nav');
+            $this->actingAs($this->user($role));
+            foreach (BoardSchema::DEPARTMENTS as $department => $title) {
+                $response = $this->get('/?department='.$department.'&date='.$date);
+                $response->assertOk()->assertSee($title.' visible staff')->assertSee('manifest.webmanifest')->assertSee('mobile-nav');
+                foreach (BoardSchema::DEPARTMENTS as $other => $otherTitle) {
+                    if ($other !== $department) {
+                        $response->assertDontSee($otherTitle.' visible staff');
+                    }
+                }
+            }
         }
+    }
+
+    public function test_overview_defaults_to_production_with_separate_department_navigation(): void
+    {
+        $this->actingAs($this->user('admin'))->get('/')->assertOk()
+            ->assertSee('Harvest calendar')->assertSee('aria-label="Departments"', false)
+            ->assertDontSee('Operations staff / hourly assignments')->assertDontSee('Sales staff / hourly assignments')
+            ->assertDontSee('data-menu-toggle')->assertDontSee('From Production');
+        $this->getJson('/?department=all')->assertUnprocessable()->assertJsonValidationErrors('department');
     }
 
     public function test_read_only_empty_tables_are_compact_and_recorded_rows_remain_visible(): void
@@ -64,13 +81,13 @@ class WarehouseTest extends TestCase
         $data['tables']['inventory']['rows'][1][0] = 'Recorded papaya stock';
         DepartmentBoard::create(['department' => 'operations', 'date' => today()->format('Y-m-d'), 'data' => $data, 'version' => 1]);
 
-        $this->actingAs($this->user('production'))->get('/')
+        $this->actingAs($this->user('production'))->get('/?department=operations')
             ->assertOk()
             ->assertSee('Recorded papaya stock')
             ->assertSee('No entries recorded.')
             ->assertDontSee('name="data[roster][rows][0][0]"', false);
 
-        $this->actingAs($this->user('admin'))->get('/')
+        $this->actingAs($this->user('admin'))->get('/?department=operations')
             ->assertOk()
             ->assertSee('Recorded papaya stock')
             ->assertSee('name="data[tables][inventory][rows][1][0]"', false);

@@ -19,9 +19,10 @@ class BoardController extends Controller
 {
     public function index(Request $request, BoardStore $store): View
     {
-        $request->validate(['date' => 'nullable|date_format:Y-m-d']);
+        $request->validate(['date' => 'nullable|date_format:Y-m-d', 'department' => ['nullable', Rule::in(array_keys(BoardSchema::DEPARTMENTS))]]);
         $date = $request->query('date') ?: now()->format('Y-m-d');
 
+        $selectedDepartment = $request->routeIs('production') ? 'production' : ($request->query('department') ?: 'production');
         $remarkRecipients = [];
         foreach (array_keys(BoardSchema::DEPARTMENTS) as $department) {
             $remarkRecipients[$department] = collect();
@@ -31,7 +32,7 @@ class BoardController extends Controller
             }
         }
 
-        return view('board', ['productionGroup' => $request->user()->conversations()->where('system_key', Conversation::DEPARTMENT_GROUP)->first(), 'remarkRecipients' => $remarkRecipients, 'productionPage' => $request->routeIs('production'), 'date' => $date, 'comments' => collect(array_keys(BoardSchema::DEPARTMENTS))->mapWithKeys(fn ($department) => [$department => DepartmentComment::with('author')->where('department', $department)->whereDate('board_date', $date)->latest()->limit(3)->get()]), ...$store->view($date)]);
+        return view('board', ['productionGroup' => $request->user()->conversations()->where('system_key', Conversation::DEPARTMENT_GROUP)->first(), 'remarkRecipients' => $remarkRecipients, 'selectedDepartment' => $selectedDepartment, 'productionPage' => $selectedDepartment === 'production', 'date' => $date, 'comments' => collect(array_keys(BoardSchema::DEPARTMENTS))->mapWithKeys(fn ($department) => [$department => DepartmentComment::with('author')->where('department', $department)->whereDate('board_date', $date)->latest()->limit(3)->get()]), ...$store->view($date)]);
     }
 
     public function update(Request $request, string $date, string $department, BoardStore $store): JsonResponse|RedirectResponse
@@ -107,7 +108,7 @@ class BoardController extends Controller
         validator(['names' => $names], ['names' => 'array|max:200', 'names.*' => 'nullable|string|max:200'])->validate();
         $store->saveStaff($department, array_map(fn ($name) => $name ?? '', $names));
 
-        return redirect()->route('board', ['date' => $request->input('date')])->with('status', 'Staff list saved. Names appear on daily attendance boards.');
+        return redirect()->route('board', ['date' => $request->input('date'), 'department' => $department])->with('status', 'Staff list saved. Names appear on daily attendance boards.');
     }
 
     private function strings(array $data): array

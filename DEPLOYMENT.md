@@ -1,197 +1,172 @@
-# AgroNAT board — DevOps deployment guide
+# DevOps handover — Laravel + PostgreSQL
 
-## Architecture and tested baseline
+Deploy branch `laravel-conversion`. Earlier `main` and `backup/vercel` versions used Appwrite; this branch replaces that runtime with Laravel and PostgreSQL.
 
-This repository contains a React frontend served by Nginx and a one-time provisioning service. It does **not** include an Appwrite server. Authentication, daily boards, and department staff lists are stored in Appwrite.
+## Runtime and architecture
 
-The local application was tested against self-hosted Appwrite **2.8.1**. Docker builds use Node 22 and Nginx 1.27 as declared in `frontend/Dockerfile`. Validate any different Appwrite version in staging before deployment.
+- PHP 8.4+; supplied image uses PHP 8.5 with `pdo_pgsql`, XML/DOM, ZIP and mbstring support.
+- PostgreSQL; development/container baseline is PostgreSQL 17.
+- Composer production dependencies, Node 22+ for building assets.
+- Web root must be `public/`, never the repository root.
+- Persistent writable `storage/` for private chat files, avatars, and logs.
+- PostgreSQL stores users, sessions, cache, profiles, staff contacts, versioned boards, comments, messages, and notifications.
+- A Laravel scheduler runs archiving when enabled. No Appwrite account, browser API key, Vercel account, or external queue is required for normal operation.
 
-Use a dedicated Appwrite project for this application. The developer machine currently reuses a local project; do not copy its credentials or localhost URLs into production.
+Notifications currently use synchronous database delivery; no mail/SMS/push service is configured. Chat polling uses authenticated same-origin requests.
 
-## 1. Prepare infrastructure
+## Configure the server
 
-- Linux host with Docker Engine, Docker Compose v2, Git, and access to the image/package registries needed during builds.
-- Persistent Appwrite installation, with storage, database, and configuration backups.
-- HTTPS endpoints reachable by all staff browsers, for example:
-  - Board: `https://board.company.example`
-  - Appwrite API: `https://appwrite.company.example/v1`
-- Use sibling domains under the same company domain to simplify browser session-cookie behavior. Test sessions in the browsers used by staff.
-- Run the board's reverse proxy on the same host as its Docker service for the loopback configuration below. A containerized or remote proxy needs a suitable Docker network/upstream instead of its own `127.0.0.1`.
-
-Install Appwrite using its official self-hosting instructions, selecting the version validated for the deployment:
-
-https://appwrite.io/docs/advanced/self-hosting/installation
-
-Keep Appwrite's stack/configuration separate from this repository. Installing this app's Compose file does not install Appwrite.
-
-## 2. Configure Appwrite
-
-In the Appwrite Console:
-
-1. Create a dedicated project and record its project ID.
-2. Add a Web platform for the board's actual hostname, such as `board.company.example`. Register staging separately when applicable.
-3. Ensure email/password authentication is enabled. Staff enter short usernames in this app; it maps them to internal addresses such as `production@warehouse.local`. These are login identifiers, not real mailboxes.
-4. Create a server API key with the permissions needed by `scripts/provision-appwrite.mjs`: read/create users and read/write databases, collections, attributes, and documents (including migration of existing documents). Use the scope names shown by your installed Appwrite version. Do not enable unrelated services.
-5. Do not enable public account signup for this internal project. The app uses provisioned shared accounts.
-
-API key documentation: https://appwrite.io/docs/partners/project/api-keys
-
-Appwrite collection/document permissions: https://appwrite.io/docs/products/databases/vectorsdb/permissions
-
-## 3. Check out the application and configure secrets
-
-Replace the repository URL and directory with the actual ones:
+Clone the repository and select the Laravel branch:
 
 ```bash
-git clone https://github.com/shiyanax/agrowarehouse.git agronat-board
-cd agronat-board
+git clone --branch laravel-conversion https://github.com/shiyanax/agrowarehouse.git
+cd agrowarehouse
 cp .env.example .env
 chmod 600 .env
 ```
 
-Edit `.env` on the host, or supply it through your secret-management process:
+Set privately:
 
 ```dotenv
-VITE_APPWRITE_ENDPOINT=https://appwrite.company.example/v1
-VITE_APPWRITE_PROJECT_ID=<production-project-id>
-VITE_APPWRITE_DATABASE_ID=warehouse
-VITE_APPWRITE_COLLECTION_ID=daily_boards
+APP_NAME="AgroNAT Daily Board"
+APP_ENV=production
+APP_DEBUG=false
+APP_KEY=<stable-generated-application-key>
+APP_URL=https://board.company.example
+APP_TIMEZONE=Indian/Maldives
 
-APPWRITE_ENDPOINT=https://appwrite.company.example/v1
-APPWRITE_PROJECT_ID=<same-production-project-id>
-APPWRITE_API_KEY=<server-provisioning-api-key>
-APPWRITE_DATABASE_ID=warehouse
-APPWRITE_COLLECTION_ID=daily_boards
+DB_CONNECTION=pgsql
+DB_HOST=<company-postgres-host>
+DB_PORT=5432
+DB_DATABASE=agronat_warehouse
+DB_USERNAME=<dedicated-app-user>
+DB_PASSWORD=<private-database-password>
 
-ADMIN_PASSWORD=<password-provided-privately>
-PRODUCTION_PASSWORD=<password-provided-privately>
-OPERATIONS_PASSWORD=<password-provided-privately>
-SALES_PASSWORD=<password-provided-privately>
+SESSION_DRIVER=database
+SESSION_ENCRYPT=true
+SESSION_SECURE_COOKIE=true
+SESSION_SAME_SITE=lax
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+
+ADMIN_PASSWORD=<private-bootstrap-password>
+PRODUCTION_PASSWORD=<private-bootstrap-password>
+OPERATIONS_PASSWORD=<private-bootstrap-password>
+SALES_PASSWORD=<private-bootstrap-password>
+STAFF_INITIAL_PASSWORD=<private-starting-password-for-new-imported-staff>
+WAREHOUSE_ARCHIVE_AFTER_DAYS=0
 ```
 
-Get the agreed passwords from the application owner through a private channel. Do not add passwords or keys to this guide or GitHub.
+Use a dedicated database and database user. If your company PostgreSQL service requires TLS, configure `DB_SSLMODE` according to that service; the connection configuration supports it. Keep `APP_KEY` stable and backed up because it protects encrypted sessions and application data. Never generate a new key during each deployment.
 
-Important distinctions:
-
-- `VITE_APPWRITE_ENDPOINT` must be reachable from **staff browsers**. It must not point to localhost or a Docker-only hostname.
-- `APPWRITE_ENDPOINT` must be reachable from the **provisioning container**. Using the public HTTPS API URL is simplest when it is reachable from the host and containers.
-- `127.0.0.1` inside that container refers to the container itself, not the server host.
-- The project, database, and collection IDs must match between the two variable groups.
-- `VITE_` variables are public and embedded at build time. Rebuild the frontend whenever they change. Never prefix the API key or account passwords with `VITE_`.
-- `.env` and `frontend/.env.local` are excluded from Git; commit `.env.example` and both package lockfiles.
-
-## 4. Provision accounts and database
-
-From the repository root:
+## Option A: existing company PostgreSQL + PHP hosting
 
 ```bash
-docker compose --profile setup run --rm --build provision
+composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+php artisan key:generate
+npm ci
+npm run build
+php artisan migrate --force
+php artisan warehouse:accounts
+php artisan config:cache
+php artisan view:cache
 ```
 
-This creates, when absent:
+Run `key:generate` only on the first installation when no key exists. Run database migrations against the intended dedicated PostgreSQL database. Bootstrap provisioning skips existing accounts and does not reset their passwords.
 
-- Database `warehouse`.
-- Legacy collection `daily_boards`, retained read-only.
-- Collections `daily_boards_production`, `daily_boards_operations`, `daily_boards_sales`, and `daily_boards_meta`, each with a required text attribute named `payload`.
-- Collection-level write permissions for the owning department and admin. All four accounts can read every department. Only admin can write shared metadata. Document security is disabled so old or injected document ACLs cannot override these rules.
-- Accounts `admin`, `production`, `operations`, and `sales`.
+Point the host's PHP-FPM/Nginx or Apache virtual host at `/path/to/agrowarehouse/public`. Give the web process write access to `storage` and `bootstrap/cache`. Serve HTTPS through your standard certificate and renewal process. Route Laravel requests through `public/index.php` and allow static `public/build` assets.
 
-Provisioning also migrates existing daily boards and staff lists from the legacy collection into the new department collections. It keeps the legacy originals, never overwrites an existing target document, and closes direct writes to the legacy collection. Run provisioning before deploying this version of the frontend. During this change, older open clients will be unable to save; coordinate a short maintenance window and refresh them afterward.
+Set PHP `upload_max_filesize=10M`, `post_max_size=64M`, and `max_input_vars=10000`. Align reverse-proxy request limits with the attachment limits. Do not expose `storage/app/private` through a static file alias or `storage:link`; downloads must pass Laravel authentication and conversation membership checks.
 
-Provisioning waits for the payload attribute to become available. Existing accounts and passwords are left unchanged: changing a password in `.env` and re-running provisioning does **not** reset an existing account. Use Appwrite's user administration for password changes.
+For the scheduler, install one cron entry for the application owner:
 
-The provisioning container receives the private environment. The frontend service receives only the public build arguments declared in `compose.yaml`.
+```cron
+* * * * * cd /path/to/agrowarehouse && php artisan schedule:run >> /dev/null 2>&1
+```
 
-## 5. Build and start the frontend
+Use the installed PHP binary's absolute path if needed. Do not also run `schedule:work` for the same deployment.
+
+## Option B: bundled Docker + PostgreSQL
+
+The supplied Compose file includes `db`, `app`, and `scheduler`, with persistent PostgreSQL and private storage volumes. Fill `.env`, generate `APP_KEY` once using PHP/Composer or an approved application-key generation process, then:
 
 ```bash
-docker compose up --build -d warehouse-board
+docker compose up --build -d app scheduler
 docker compose ps
-curl --fail http://127.0.0.1:8082/
+curl --fail http://127.0.0.1:8082/up
 ```
 
-The supplied port mapping is `127.0.0.1:8082:80`. Keep this mapping when using a reverse proxy on the same host. It does not expose port 8082 directly to other computers.
+The image entrypoint discovers packages, migrates the database, creates missing bootstrap accounts, and caches configuration before starting Apache. The scheduler uses the same application image and private storage volume.
 
-Do not open `localhost:8082` on a staff computer to reach the server; use the deployed board hostname.
+The frontend binds only to `127.0.0.1:8082`, and PostgreSQL forwards only to host loopback port 15440. Put the app behind the host's HTTPS reverse proxy. Staff must use the server hostname, not their own `localhost`.
 
-## 6. Route HTTPS traffic
+If using the company's existing PostgreSQL instead, omit the bundled `db` service and remove its dependency in a site-specific Compose override. Set the app and scheduler connection environment to the existing host, port, database and credentials; the supplied app environment currently overrides `DB_HOST=db` and `DB_PORT=5432`, so change both services explicitly. Confirm network reachability from the containers.
 
-In your existing TLS reverse proxy, route the board hostname to `http://127.0.0.1:8082`. For an existing host-based Nginx HTTPS server block, the location is:
+Do not use `docker compose down -v` during routine updates: it removes persistent data volumes.
 
-```nginx
-location / {
-    proxy_pass http://127.0.0.1:8082;
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-}
-```
+## Bootstrap and individual access
 
-Configure DNS, certificate issuance/renewal, and the HTTPS server block using your normal deployment process. Validate Nginx configuration before reloading. Appwrite needs its own correctly configured HTTPS routing; follow Appwrite's deployment configuration for that stack rather than routing it to the frontend.
+- `admin` manages all departments and user access.
+- `production`, `operations`, and `sales` are the initial department HOD accounts.
+- Individual profiles created at `/register` remain pending until Admin assigns a department and Staff/HOD/Admin role in **Access**.
+- Staff can view all operational boards and use messaging. HODs manage only their assigned department's board/staff. Admin manages everything.
+- Admin/HODs can view all staff contact details. Ordinary staff see basic directory information.
+- All approved users can read department discussions, but only Admin/HODs can post. A comment notifies the target department's HOD(s) and Admin, excluding the author.
+- Direct/group chats and their files are visible only to participants, including when the nonparticipant is Admin.
 
-Both endpoints must use HTTPS. Otherwise browsers can block API calls from the HTTPS board as mixed content.
+Shared bootstrap passwords come from the private environment. Individual imported staff use the initial password supplied privately by the application owner; users can change it from Profile. Passwords are hashed. No default password is committed to Git.
 
-## 7. Acceptance checks before staff use
+## Import the staff spreadsheet
 
-Perform these on the deployed hostname, using a disposable test date for board edits:
-
-1. Confirm the login page and supplied Agro National logo load.
-2. Sign in and sign out with all four accounts using the agreed credentials; check password Show/Hide.
-3. Confirm headings are Production, Operations, and Sales. Inventory, disposal, and warehouse cleaning belong to Operations. Sign in as each department: only its controls should be editable. Admin can edit all departments; Site and Duty lead are admin-only. Each department edits its own handover rows.
-4. Under each department, save a staff list. Refresh and verify names remain. Open another date and verify saved names populate its roster.
-5. Select attendance letters P/L/S/O/A and check totals. Add hourly assignments and wait for “All changes saved”.
-6. Refresh and use another browser/device to confirm saved data is available. Confirm earlier dates retain their entries.
-7. Check status dropdowns, stock number inputs, dates, and time pickers. Production must show seven dated schedule groups from the selected board date. Add an arrival, refresh, and confirm it appears under its arrival date. Entries without dates or outside the week remain available separately.
-8. Test TV view on the real TV at its actual resolution and browser fullscreen. Confirm every section fits and text is readable. More staff rows can increase the board height and reduce the fitted text size.
-9. Restart the frontend and confirm login/data continue working. Check that Appwrite backups can be restored in a separate environment.
-10. Check browser developer tools for failed requests, mixed-content errors, cookie failures, and origin/platform errors.
-
-The build, role/permission matrix against Appwrite, legacy migration helpers, and seven-day date logic have been checked locally. Run `npm test` for logic checks. Run `npm run test:permissions` with the private `.env` for integration checks: it creates and removes uniquely named test fixtures, checks read access, verifies authorized writes, and verifies cross-department create/update/delete requests are rejected, including attempts against broadly granted legacy document ACLs. Final browser/TV appearance and production-domain session behavior still require these deployment checks.
-
-## 8. Updates and rollback
-
-Record the deployed Git commit SHA before updating. Back up Appwrite before changes that affect stored data.
+Put the spreadsheet in a private location, not `public/` and not Git. Set the approved initial password in `STAFF_INITIAL_PASSWORD` and run:
 
 ```bash
-git pull --ff-only
-docker compose up --build -d warehouse-board
-docker compose ps
-docker compose logs --tail=100 warehouse-board
+php artisan warehouse:import-staff '/private/path/staff-contact-list.xlsx' --dry-run
+php artisan warehouse:import-staff '/private/path/staff-contact-list.xlsx'
 ```
 
-Deploy a reviewed commit/tag through your normal release process. Frontend rollback means redeploying the previous commit/image with its matching public configuration. It does not undo database changes. Do not delete Appwrite volumes when restarting or rolling back.
+Real staff numbers become padded usernames (`2` → `0002`); numbers are not reassigned sequentially. The importer maps department aliases, preserves multiple phone numbers, creates approved Staff accounts/contact records, and skips existing accounts without resetting passwords. Admin grants HOD/Admin roles afterward.
 
-The app's Nginx serves hashed JS/CSS assets. After deployment, reload the browser to receive the new page/assets.
+All company departments are retained in the staff directory. Only imported records marked `Warehouse` in Work Location initially enter the operational attendance roster. HODs can change attendance inclusion in the staff editor. Review these settings with the company before using attendance operationally.
 
-## 9. Data and backups
+The XLSX reader uses PHP ZIP/XML; Python is not required on the deployed server. Existing source files remain untouched.
 
-Each department collection holds daily documents using date IDs and a `staff` document containing its staff names. The meta collection holds Site, Duty lead, and unassigned shared handover rows. Department-owned handovers are saved with their department. The legacy collection keeps the old whole-board and `staff-production`, `staff-operations`, and `staff-sales` documents as read-only migration sources. Staff lists are shared server data, not browser-local storage.
+## Import earlier Appwrite data
 
-A fresh deployment creates empty data. GitHub does not contain the current Appwrite users, staff lists, or daily entries. If the existing local data must move, arrange a supported Appwrite backup/export and restore/import separately; take care not to migrate unrelated data from the developer machine's shared local project.
+If historical data must move, supply the old private endpoint/project/API-key settings in a file outside the web root, then run the documented dry-run/import command in README. The importer reads department-split records first, falls back to older shared snapshots, preserves attendance/assignments and dated forecasts, and never overwrites an existing SQL record or deletes source data.
 
-Back up Appwrite's database, persistent storage, configuration, and recovery secrets using the procedure for the installed version. Test restoration. The static frontend container holds no board data.
+The Git repository does not contain live users, staff lists, contact details, boards, or private attachments. Deploying code alone does not migrate them.
 
-## 10. Current application limits
+## Mobile and PWA
 
-- Appwrite enforces department ownership through separate collections. Production, Operations, and Sales can write only their own collection; admin can write all four. All four accounts can view the full board. Do not add broad collection-level write grants or enable document security without reviewing the access model. User IDs must be exactly `admin`, `production`, `operations`, and `sales`; provisioning stops if an existing account uses a different ID.
-- Shared department accounts identify the department, not the individual editor.
-- Departments save separate daily documents, so a department save does not overwrite another department. Simultaneous edits within the same department (including admin edits to that department) can still overwrite one another; there is no conflict-resolution or live synchronization.
-- Staff lists load when the dashboard opens; other open dashboards need refreshing to see staff changes.
-- Removing staff from a saved list retains existing daily roster entries. Existing attendance and hourly assignments are preserved.
-- `warehouse` remains an internal data key/database name for compatibility; the displayed department name is Production.
+The manifest and service worker support installation from a modern phone browser on HTTPS. On iPhone use Safari's Share → Add to Home Screen; Chromium browsers may offer **Install app**. This is an installable web app, not an App Store/Play Store binary.
 
-Individual audit trails and conflict-free concurrent editing within a department require further application changes.
+Small screens use touch-sized fields, card layouts and navigation. Private board pages, profiles, APIs, messages and files are not cached offline. The service worker caches only public assets and an offline notice. Use a real phone to check keyboard, date/time pickers, file/photo selection, safe areas and installation before rollout.
 
-## Troubleshooting
+## Archiving / three-week freshness
 
-| Symptom | Check |
-|---|---|
-| Page loads, login fails | Public API URL, project ID, Web platform hostname, email/password auth, account provisioning, browser cookies. |
-| Provisioning cannot connect | Container reachability to `APPWRITE_ENDPOINT`; do not use container localhost for a host service. |
-| Provisioning returns permission errors | API key belongs to the correct project and has the user/database/schema scopes needed by the script. |
-| Password changes do not take effect | Existing accounts are skipped by provisioning; change their passwords in Appwrite. |
-| Staff or boards do not save | Collection permissions, required `payload` attribute status/type, and browser API errors. |
-| Staff see the wrong backend | Public configuration was baked into the old image; rebuild with the production values. |
-| Server works locally but staff cannot open it | Configure the public HTTPS reverse proxy; port 8082 is deliberately loopback-only. |
-| Data is missing after moving servers | Frontend deployment does not transfer Appwrite data; check the backup/import plan and project/database IDs. |
+The precise reset policy has not been confirmed. `WAREHOUSE_ARCHIVE_AFTER_DAYS=0` keeps automation disabled. If the owner approves retaining history and marking old daily boards archived, set `21` and inspect `php artisan warehouse:archive --days=21 --dry-run`. The scheduler runs the idempotent archival command daily at 00:05 in `APP_TIMEZONE`.
+
+This does not delete staff, contacts, chat files, messages, comments, or boards. A destructive purge or clearing current tasks would require a separately agreed policy. Daily boards already start fresh by date.
+
+## Backups and releases
+
+Back up PostgreSQL, `storage/app/private`, the stable `APP_KEY`, and deployment secrets. Test restoring the database and files together in an isolated environment. Preserve ownership and file permissions.
+
+Before releases, record the deployed Git SHA and take a backup. Build new assets, install locked dependencies, migrate, refresh config/view caches, and restart long-running processes. For Docker, rebuild/recreate `app` and `scheduler` using the same image version. Rollback must account for schema changes; reverting code does not roll back the database automatically.
+
+## Acceptance checks
+
+1. `/up` and login load on HTTPS; debug output is off.
+2. Staff numbers and unique full names work for imported accounts; personal password changes work.
+3. Newly registered accounts cannot enter boards/messages until Admin approval; users cannot grant themselves privileges.
+4. All approved staff can read all three boards; only department HOD/Admin can save each section. Stale versions return a conflict rather than overwrite another device.
+5. Staff contacts, work locations and attendance inclusion are correct; removing/inactivating staff preserves history.
+6. Seven actual dates appear in the arrivals schedule, including week/month boundaries; saved arrivals survive refresh.
+7. Admin/HOD comments generate notifications for the right recipients. Reading one account's notification cannot mark another account's notification as read.
+8. Direct/group messages and file uploads work; nonparticipants cannot open chat URLs, poll messages or download attachments.
+9. Phones have usable touch controls and can install the app; private data is not available through the offline cache.
+10. TV view is readable at the actual display resolution and desired roster size.
+11. The isolated PostgreSQL test suite and production asset build pass.
+
+Official deployment guidance: https://laravel.com/php/docs/13.x/deployment

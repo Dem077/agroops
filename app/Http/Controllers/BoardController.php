@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\DepartmentComment;
+use App\Services\BoardStore;
+use App\Support\BoardSchema;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+
+class BoardController extends Controller
+{
+    public function index(Request $request, BoardStore $store): View
+    {
+        $request->validate(['date' => 'nullable|date_format:Y-m-d']);
+        $date = $request->query('date') ?: now()->format('Y-m-d');
+
+        return view('board', ['date' => $date, 'comments' => collect(array_keys(BoardSchema::DEPARTMENTS))->mapWithKeys(fn ($department) => [$department => DepartmentComment::with('author')->where('department', $department)->whereDate('board_date', $date)->latest()->limit(3)->get()]), ...$store->view($date)]);
+    }
+
+    public function update(Request $request, string $date, string $department, BoardStore $store): JsonResponse|RedirectResponse
+    {
+        Gate::authorize('edit-department', $department);
+        validator(['date' => $date], ['date' => 'required|date_format:Y-m-d'])->validate();
+        $keys = ['roster', 'tables', 'handoverRows'];
+        if ($department === 'sales') {
+            $keys[] = 'metrics';
+        }
+        if ($department === 'operations') {
+            $keys[] = 'countedAt';
+        }
+        $rules = [
+            'version' => 'required|integer|min:0',
+            'data' => 'required|array:'.implode(',', $keys),
+            'data.roster' => 'required|array:rows',
+            'data.roster.rows' => 'required|array|min:1|max:200',
+            'data.roster.rows.*' => 'required|array|size:9',
+            'data.roster.rows.*.*' => 'nullable|string|max:2000',
+            'data.roster.rows.*.1' => ['nullable', Rule::in(['P', 'L', 'S', 'O', 'A'])],
+            'data.tables' => 'required|array:'.implode(',', array_keys(BoardSchema::tables($department))),
+            'data.handoverRows' => 'required|array|min:1|max:200',
+            'data.handoverRows.*' => 'required|array|size:5',
+            'data.handoverRows.*.*' => 'nullable|string|max:2000',
+        ];
+        foreach (BoardSchema::tables($department) as $key => $table) {
+            $rules["data.tables.$key"] = 'required|array:rows';
+            $rules["data.tables.$key.rows"] = 'present|array|max:200';
+            $rules["data.tables.$key.rows.*"] = 'required|array|size:'.count($table['headers']);
+            $rules["data.tables.$key.rows.*.*"] = 'nullable|string|max:2000';
+        }
+        if ($department === 'sales') {
+            $rules['data.metrics'] = 'required|array|size:6';
+            $rules['data.metrics.*'] = 'nullable|string|max:2000';
+        }
+        if ($department === 'operations') {
+            $rules['data.countedAt'] = 'nullable|string|max:50';
+        }
+        if ($department === 'production' && $request->input('data.tables.forecast.rows') === null && $request->exists('data.tables.forecast.rows')) {
+            $input = $request->input('data');
+            $input['tables']['forecast']['rows'] = [];
+            $request->merge(['data' => $input]);
+        }
+        $validated = $request->validate($rules);
+        $data = $this->strings($validated['data']);
+        $result = $store->saveDepartment($date, $department, $data, (int) $validated['version']);
+
+        return $request->expectsJson() ? response()->json($result) : back()->with('status', 'Department saved.');
+    }
+
+    public function metadata(Request $request, string $date, BoardStore $store): JsonResponse|RedirectResponse
+    {
+        Gate::authorize('edit-metadata');
+        validator(['date' => $date], ['date' => 'required|date_format:Y-m-d'])->validate();
+        $validated = $request->validate(['version' => 'required|integer|min:0', 'site' => 'nullable|string|max:200', 'duty_lead' => 'nullable|string|max:200']);
+        $result = $store->saveMetadata($date, $validated, (int) $validated['version']);
+
+        return $request->expectsJson() ? response()->json($result) : back()->with('status', 'Board details saved.');
+    }
+
+    public function staff(Request $request, string $department, BoardStore $store): RedirectResponse
+    {
+        Gate::authorize('edit-department', $department);
+        $request->validate(['names' => 'nullable|string|max:20000', 'date' => 'required|date_format:Y-m-d']);
+        $names = preg_split('/\R/u', $request->input('names') ?? '');
+        validator(['names' => $names], ['names' => 'array|max:200', 'names.*' => 'nullable|string|max:200'])->validate();
+        $store->saveStaff($department, array_map(fn ($name) => $name ?? '', $names));
+
+        return redirect()->route('board', ['date' => $request->input('date')])->with('status', 'Staff list saved. Names appear on daily attendance boards.');
+    }
+
+    private function strings(array $data): array
+    {
+        $result = array_map(fn ($value) => is_array($value) ? $this->strings($value) : ($value ?? ''), $data);
+
+        return count(array_filter(array_keys($result), 'is_string')) === 0 ? array_values($result) : $result;
+    }
+}

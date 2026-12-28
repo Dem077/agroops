@@ -1,0 +1,44 @@
+@props(['headers', 'rows', 'prefix', 'label', 'tableKey' => '', 'editable' => false, 'staff' => [], 'indices' => null, 'forecast' => false, 'form' => null])
+<div class="table-scroll {{ $tableKey === 'roster' ? 'roster-table' : '' }}">
+<table class="mobile-cards" aria-label="{{ $label }}">
+    <thead><tr>@foreach($headers as $header)<th>{{ $header }}</th>@endforeach @if($forecast && $editable)<th class="row-action-heading">Remove</th>@endif</tr></thead>
+    <tbody>
+    @foreach($rows as $localIndex => $row)
+        @php
+            $rowIndex = $indices[$localIndex] ?? $localIndex;
+        @endphp
+        <tr @if($forecast) data-forecast-row data-row-key="{{ $rowIndex }}" @endif>
+        @foreach($headers as $column => $header)
+            @php
+                $value = (string)($row[$column] ?? '');
+                $control = \App\Support\BoardSchema::control($header, $tableKey);
+                if ($header === 'Staff name' && count($staff)) $control = ['type' => 'select', 'options' => array_combine($staff, $staff)];
+                $type = $control['type'];
+                if ($value !== '' && (($type === 'number' && !is_numeric($value)) || ($type === 'date' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) || ($type === 'time' && !preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $value)) || ($type === 'datetime-local' && !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/', $value)))) $type = 'text';
+                $fieldName = $prefix.'['.$rowIndex.']['.$column.']';
+                $fieldLabel = $label.', row '.(is_numeric($rowIndex) ? $rowIndex + 1 : 1).', '.$header;
+            @endphp
+            <td data-label="{{ $header }}">
+                @if($type === 'select')
+                    @if($header === 'Department')
+                        <input @if($form) form="{{ $form }}" @endif name="{{ $fieldName }}" value="{{ $value }}" readonly aria-label="{{ $fieldLabel }}" data-col="{{ $column }}">
+                    @else
+                        <select @if($form) form="{{ $form }}" @endif name="{{ $fieldName }}" aria-label="{{ $fieldLabel }}" title="{{ $header === 'Att.' ? ['P'=>'Present','L'=>'Leave','S'=>'Sick','O'=>'Off','A'=>'Absent'][$value] ?? 'Attendance' : $value }}" data-col="{{ $column }}" @disabled(!$editable)>
+                            <option value="">{{ $header === 'Att.' ? '—' : 'Select…' }}</option>
+                            @if($value !== '' && !array_key_exists($value, $control['options']))<option selected value="{{ $value }}">{{ $value }}</option>@endif
+                            @foreach($control['options'] as $option => $text)<option value="{{ $option }}" @selected($value === (string)$option)>{{ $text }}</option>@endforeach
+                        </select>
+                    @endif
+                @else
+                    <input @if($form) form="{{ $form }}" @endif type="{{ $type }}" name="{{ $fieldName }}" value="{{ $value }}" aria-label="{{ $fieldLabel }}" title="{{ $value ?: $header }}" data-col="{{ $column }}" @readonly(!$editable)
+                        @if($type === 'number') step="any" inputmode="decimal" @if($control['min'] !== null) min="{{ $control['min'] }}" @endif @endif
+                        @if($type === 'text') placeholder="{{ str_contains($header, 'name') || in_array($header, ['Owner','Assigned to','Confirmed by','Approved by','Responsible person']) ? 'Enter name' : 'Enter details' }}" @endif>
+                @endif
+            </td>
+        @endforeach
+        @if($forecast && $editable)<td class="row-action" data-label="Remove"><button type="button" data-remove-arrival aria-label="Remove arrival">×</button></td>@endif
+        </tr>
+    @endforeach
+    </tbody>
+</table>
+</div>

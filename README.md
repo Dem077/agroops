@@ -1,58 +1,98 @@
-# AgroNAT Daily Activity Whiteboard
+# AgroNAT company workspace
 
-A React/TypeScript board for Production, Operations, and Sales, with Appwrite authentication and persistence. Follow [DEPLOYMENT.md](DEPLOYMENT.md) for server setup and the DevOps handover. The separate temporary cloud deployment is described in [VERCEL-BACKUP.md](VERCEL-BACKUP.md).
+A Laravel 13 application with PostgreSQL, Blade views, and a small Vite JavaScript bundle. Appwrite and React are not required at runtime.
 
-## Features
+## Included
 
-- Department logins (`production`, `operations`, `sales`) and `admin`.
-- Backend-enforced ownership: departments edit their own data; admin edits everything. Everyone can view the full board.
-- Saved department staff lists, attendance letters P/L/S/O/A, hourly assignments, and department handovers.
-- A dated seven-day harvest and arrivals schedule under Production.
-- Inventory, crop disposal, cleaning, logistics, purchases, and payment follow-up under Operations.
-- Sales metrics, orders, and customer follow-up under Sales.
-- Automatic saving, password Show/Hide, the supplied logo, responsive layout, and TV view (`?tv=1`).
+- Shared daily board for Production, Operations, and Sales. Every approved staff account can view all three departments.
+- Admin edits everything; HODs manage their own department. Ordinary staff have read-only board access.
+- Department staff setup: staff number, name, designation, phone numbers, email, work location, active status, and inclusion in attendance.
+- Admin and HODs can view contact details across all company departments. Ordinary staff see basic directory information.
+- Individual profiles, profile photos, account requests, Admin approval, department assignment, and personal password changes.
+- Department comments from Admin/HODs with unread in-app notifications.
+- Private direct messages, group chats, and protected image/document uploads. Only conversation participants can access messages and attachments.
+- Seven-day arrivals schedule, attendance letters P/L/S/O/A, operations and sales modules, handovers, autosaving, and optimistic locking to prevent stale overwrites.
+- Phone-friendly cards, touch controls, bottom navigation, and an installable mobile web app (PWA). Private pages and files are not cached offline.
+- Equal department columns and a fitted TV view (`?tv=1`).
 
-## Configure and run
+## Local setup
 
-Appwrite must be installed separately. Use a dedicated project, add the website hostname as a Web platform, and create a private server API key with the provisioning/migration scopes described in the deployment guide.
+Requires PHP 8.4+ with PostgreSQL/XML/ZIP/mbstring extensions, Composer, Node 22+, and PostgreSQL. The Docker image uses PHP 8.5 and the supplied database uses PostgreSQL 17.
 
 ```bash
 cp .env.example .env
-chmod 600 .env
+composer install
+php artisan key:generate
+npm ci
+npm run build
 ```
 
-Set public Appwrite endpoint/project values and private provisioning credentials/passwords in `.env`. Browser and server database/collection base IDs must match. Never commit `.env` or put private credentials in `VITE_` variables.
+Configure private PostgreSQL credentials and the four bootstrap account passwords in `.env`. Start the supplied development database if desired:
 
 ```bash
-docker compose --profile setup run --rm --build provision
-docker compose up --build -d warehouse-board
+docker compose up -d db
+php artisan migrate
+php artisan warehouse:accounts
+php artisan serve --host=127.0.0.1 --port=8083
 ```
 
-The frontend binds to `127.0.0.1:8082` for use behind a host reverse proxy. Use the deployment guide to configure staff access and HTTPS.
-
-Provisioning creates the accounts and department collections, enforces collection permissions, and migrates legacy shared boards/staff without deleting the originals or replacing existing migrated records. Existing account passwords are not reset. When upgrading from the shared-board version, run provisioning first, then deploy and refresh open browsers during a short maintenance window.
-
-## Development and verification
-
-Create `frontend/.env.local` with the public `VITE_APPWRITE_*` values only. After installing dependencies in the root and frontend:
+The database forwards to host port 15440 by default. The full Docker application is available at `http://localhost:8082`:
 
 ```bash
-npm run provision
-npm --prefix frontend run dev
+docker compose up --build -d app scheduler
 ```
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for DevOps instructions and company PostgreSQL hosting.
+
+## Accounts and staff import
+
+Bootstrap accounts are `admin`, `production`, `operations`, and `sales`. Department bootstrap accounts are HODs. Provisioning never resets an existing password.
+
+Staff may create a profile through `/register`, but cannot enter the workspace until Admin approves their role and department under **Access**. Registration and profile forms cannot grant their own privileges.
+
+To import the company contact spreadsheet, set `STAFF_INITIAL_PASSWORD` privately and run:
 
 ```bash
-npm test
-npm run test:permissions
-npm --prefix frontend run build
+php artisan warehouse:import-staff '/private/path/staff-contact-list.xlsx' --dry-run
+php artisan warehouse:import-staff '/private/path/staff-contact-list.xlsx'
 ```
 
-Permission integration tests use the private root `.env`, create uniquely named disposable fixtures, test authorized and rejected direct Appwrite writes for all accounts, and remove the fixtures.
+The importer preserves actual staff numbers and pads them to at least four digits: staff 2 becomes username `0002`, not a newly assigned sequential number. Unique full names also work at login; the staff number is recommended. Existing accounts/passwords are skipped. Imported users are approved Staff; Admin assigns HOD/Admin roles separately.
 
-## Data model and limits
+Names, designations, phone numbers (including multiple numbers), departments, and work locations are imported. All staff remain in the directory; records whose Work Location is `Warehouse` are initially included in daily attendance. HODs can change that checkbox per staff record. Corporate departments are supported without adding extra columns to the three-department operational board.
 
-The collection base defaults to `daily_boards`. Active collections use `_production`, `_operations`, `_sales`, and `_meta` suffixes. Each department has daily documents and a `staff` document. Meta fields are admin-only; handovers belong to their department. The old base collection is retained read-only for migration. Document security is disabled; collection grants enforce access even if a document contains old broad ACLs.
+Never commit the source spreadsheet, generated databases, imported records, private files, or initial passwords.
 
-Accounts are shared by department. There is no individual audit trail or live synchronization. Different departments save independently, but simultaneous edits within the same department can overwrite one another. Refresh other devices to see saved changes. TV readability requires verification on the actual screen.
+## Migration from the earlier Appwrite version
 
-Internal `warehouse` keys remain for compatibility; the displayed department name is Production.
+The one-time importer reads a private Appwrite environment file and creates missing SQL records. Existing SQL records and the Appwrite source are preserved:
+
+```bash
+php artisan warehouse:import-appwrite --source=/private/path/appwrite.env --dry-run
+php artisan warehouse:import-appwrite --source=/private/path/appwrite.env
+```
+
+The developer machine's previous connection settings are retained in the ignored `.env.appwrite.local`. Existing daily board snapshots have a migration path; no Appwrite server is needed after migration.
+
+## Verification
+
+Tests use an isolated PostgreSQL database, not SQLite. Prepare a separate test database and private `.env.testing` matching your connection:
+
+```bash
+createdb agronat_warehouse_test
+php artisan test
+npm run build
+vendor/bin/pint --dirty --format agent
+```
+
+## Archiving
+
+Daily task boards start fresh by date while staff profiles persist. Automatic historical archiving is disabled until its policy is confirmed. Setting `WAREHOUSE_ARCHIVE_AFTER_DAYS=21` marks boards older than 21 days as archived; it never deletes boards, staff, comments, messages, or files. Check a dry run first:
+
+```bash
+php artisan warehouse:archive --days=21 --dry-run
+```
+
+## Current limits
+
+Messages refresh every five seconds while the conversation is visible; the notification badge refreshes every 30 seconds. These are in-app notifications, not device push notifications. Uploads are limited to five files per message and 10 MB per file. Use HTTPS for installation and secure sessions on staff devices. The PWA provides a static offline notice; editing and viewing live private data need a connection.

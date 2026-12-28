@@ -1,0 +1,12 @@
+@extends('layout')
+@section('title',$conversation->labelFor(auth()->user()).' · Messages')
+@section('content')
+<main class="chat-shell" data-chat data-updates="{{ route('conversations.messages',$conversation) }}"><header class="chat-header"><a href="{{ route('conversations.index') }}">← Messages</a><h1>{{ $conversation->labelFor(auth()->user()) }}</h1><details><summary>{{ $conversation->participants->count() }} participants</summary><ul>@foreach($conversation->participants as $person)<li>{{ $person->name }}{{ $person->active ? '' : ' (inactive)' }}</li>@endforeach</ul></details></header>
+@if($errors->any())<div class="error-banner" role="alert">{{ $errors->first() }}</div>@endif
+<button type="button" class="logout-button earlier-messages" data-earlier @if($messages->count()<50) hidden @endif>Load earlier messages</button>
+<div class="message-stream" data-message-stream aria-live="polite">
+@foreach($messages as $message)<article class="message-bubble {{ $message->user_id===auth()->id() ? 'own' : '' }}" data-message-id="{{ $message->id }}"><div class="message-author"><strong>{{ $message->author->name }}</strong><time>{{ $message->created_at->format('d M H:i') }}</time></div>@if($message->body)<p>{{ $message->body }}</p>@endif @foreach($message->attachments as $file)<a class="attachment-link" href="{{ route('attachments.show',$file) }}">@if(in_array($file->mime_type,['image/jpeg','image/png','image/webp','image/gif']))<img src="{{ route('attachments.show',[$file,'inline'=>1]) }}" loading="lazy" alt="{{ $file->original_name }}">@endif<span>↓ {{ $file->original_name }}</span></a>@endforeach</article>@endforeach
+</div>
+<form method="post" action="{{ route('messages.store',$conversation) }}" enctype="multipart/form-data" class="message-composer" data-message-form>@csrf<input type="hidden" name="client_token" value="{{ \Illuminate\Support\Str::uuid() }}"><label class="sr-only" for="message-body">Message</label><textarea id="message-body" name="body" rows="2" maxlength="8000" placeholder="Write a message…"></textarea><div class="composer-actions"><label class="file-picker">Attach images or files<input name="attachments[]" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" aria-label="Attach images or files"></label><button class="primary-button">Send</button></div><small>Up to 5 files per message, 10 MB each.</small><p class="form-error" role="alert" data-message-error hidden></p></form>
+</main>
+@endsection

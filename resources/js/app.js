@@ -1,0 +1,290 @@
+const forms = [...document.querySelectorAll('form[data-autosave]')];
+const states = new Map(forms.map(form => [form, { dirty: false, revision: 0, timer: null, promise: null, error: '', blocked: false }]));
+const banner = document.querySelector('[data-save-error]');
+const globalStatus = document.querySelector('[data-global-status]');
+
+function status() {
+    const values = [...states.values()];
+    const error = values.find(value => value.error)?.error;
+    const busy = values.some(value => value.dirty || value.promise);
+    if (globalStatus) {
+        globalStatus.classList.toggle('error', Boolean(error));
+        globalStatus.classList.toggle('saving', busy && !error);
+        globalStatus.replaceChildren(Object.assign(document.createElement('i')), document.createTextNode(error ? 'Save issue' : busy ? 'Saving…' : 'All changes saved'));
+    }
+    if (banner) { banner.hidden = !error; banner.textContent = error || ''; }
+}
+
+async function save(form) {
+    const state = states.get(form);
+    if (!state || form.dataset.editable === 'false' || state.blocked) return !state?.error;
+    clearTimeout(state.timer);
+    if (state.promise) {
+        const ok = await state.promise;
+        return ok && state.dirty ? save(form) : ok;
+    }
+    if (!state.dirty) return true;
+    const revision = state.revision;
+    const body = new FormData(form);
+    state.promise = (async () => {
+        try {
+            if (!navigator.onLine) throw new Error('You are offline. Your entries are still on screen; reconnect and edit a field to retry.');
+            const response = await fetch(form.action, { method: 'POST', body, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content } });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                if (response.status === 409) state.blocked = true;
+                const validation = Object.values(result.errors || {}).flat()[0];
+                throw new Error(response.status === 419 || response.status === 401 ? 'Your session expired. Copy unsaved entries before refreshing and signing in again.' : validation || result.message || 'Could not save. Your entries are still on screen.');
+            }
+            form.elements.namedItem('version').value = result.version;
+            if (state.revision === revision) state.dirty = false;
+            state.error = '';
+            const updated = document.querySelector('[data-updated]');
+            if (updated) updated.textContent = new Date(result.saved_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            return true;
+        } catch (error) {
+            state.error = error.message;
+            return false;
+        }
+    })();
+    status();
+    const result = await state.promise;
+    state.promise = null;
+    status();
+    return result;
+}
+
+function changed(form) {
+    const state = states.get(form);
+    if (!state || form.dataset.editable === 'false') return;
+    state.dirty = true;
+    state.revision++;
+    if (!state.blocked) state.error = '';
+    clearTimeout(state.timer);
+    state.timer = setTimeout(() => save(form), 700);
+    updateAttendance(form.closest('[data-department]'));
+    status();
+}
+
+document.addEventListener('input', event => {
+    if (event.target.form?.matches('[data-autosave]')) changed(event.target.form);
+});
+document.addEventListener('change', event => {
+    if (event.target.form?.matches('[data-autosave]')) changed(event.target.form);
+    const forecast = event.target.closest('[data-forecast]');
+    if (forecast) updateForecast(forecast);
+    if (event.target.matches('[data-board-date]')) event.target.form.requestSubmit();
+});
+
+async function flushAll() {
+    return (await Promise.all(forms.map(form => save(form)))).every(Boolean);
+}
+document.addEventListener('submit', async event => {
+    const form = event.target;
+    if (form.dataset.readyToNavigate) return;
+    if (form.matches('[data-navigate], #date-form')) {
+        event.preventDefault();
+        if (await flushAll()) { form.dataset.readyToNavigate = 'true'; form.requestSubmit(); }
+    } else if (form.matches('[data-autosave]')) { event.preventDefault(); await save(form); }
+});
+window.addEventListener('beforeunload', event => {
+    if ([...states.values()].some(state => state.dirty || state.promise)) { event.preventDefault(); event.returnValue = ''; }
+});
+window.addEventListener('online', () => forms.forEach(form => save(form)));
+
+function updateAttendance(section) {
+    if (!section) return;
+    const counts = { total: 0, P: 0, L: 0, S: 0, O: 0, A: 0 };
+    section.querySelectorAll('.roster-table tbody tr').forEach(row => {
+        if (row.querySelector('[data-col="0"]')?.value.trim()) {
+            counts.total++;
+            const attendance = row.querySelector('[data-col="1"]')?.value;
+            if (Object.hasOwn(counts, attendance)) counts[attendance]++;
+        }
+    });
+    Object.entries(counts).forEach(([key, value]) => { const node = section.querySelector(`[data-count="${key}"]`); if (node) node.textContent = value; });
+}
+
+function updateForecast(section) {
+    const groups = [...section.querySelectorAll('[data-forecast-day]')];
+    const rows = [...section.querySelectorAll('tr[data-forecast-row]')];
+    const fallback = groups.find(group => group.dataset.forecastDay === 'other');
+    rows.forEach(row => {
+        const date = (row.querySelector('[data-col="4"]')?.value || row.querySelector('[data-col="3"]')?.value || '').slice(0, 10);
+        const group = groups.find(group => group.dataset.forecastDay === date) || fallback;
+        group.querySelector('tbody').append(row);
+    });
+    groups.forEach(group => {
+        const items = [...group.querySelectorAll('tbody tr')];
+        if (group === fallback) group.hidden = items.length === 0;
+        else {
+            const kg = items.reduce((sum, row) => sum + (Number(row.querySelector('[data-col="2"]')?.value) || 0), 0);
+            group.querySelector('[data-forecast-total]').textContent = `${items.length} arrivals · ${kg.toLocaleString()} kg`;
+            group.querySelector('.forecast-empty').hidden = items.length > 0;
+            group.querySelector('[data-forecast-table]').hidden = items.length === 0;
+        }
+    });
+    section.querySelector('[data-empty-forecast]').disabled = rows.length > 0;
+}
+document.addEventListener('click', event => {
+    const link = event.target.closest('a[data-leave-board]');
+    if (link && [...states.values()].some(state => state.dirty || state.promise)) { event.preventDefault(); flushAll().then(ok => { if (ok) location.assign(link.href); }); return; }
+    const add = event.target.closest('[data-add-arrival]');
+    const remove = event.target.closest('[data-remove-arrival]');
+    if (add) {
+        const section = add.closest('[data-forecast]');
+        const template = section.querySelector('template');
+        const nextIndex = Math.max(-1, ...[...section.querySelectorAll('tr[data-forecast-row]')].map(row => Number(row.dataset.rowKey))) + 1;
+        const fragment = template.content.cloneNode(true);
+        const row = fragment.querySelector('tbody tr');
+        row.dataset.rowKey = String(nextIndex);
+        row.querySelectorAll('[name]').forEach(input => { input.name = input.name.replace('__INDEX__', String(nextIndex)); });
+        row.querySelector('[data-col="4"]').value = `${add.dataset.addArrival}T08:00`;
+        add.closest('[data-forecast-day]').querySelector('tbody').append(row);
+        updateForecast(section);
+        changed(section.closest('form'));
+        row.querySelector('input')?.focus();
+    }
+    if (remove) {
+        const section = remove.closest('[data-forecast]');
+        remove.closest('tr').remove();
+        updateForecast(section);
+        changed(section.closest('form'));
+    }
+});
+
+document.querySelectorAll('[data-password-toggle]').forEach(button => {
+    button.addEventListener('click', () => {
+        const input = document.getElementById(button.dataset.passwordToggle);
+        const visible = input.type === 'password';
+        input.type = visible ? 'text' : 'password';
+        button.textContent = visible ? 'Hide' : 'Show';
+        button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+        button.setAttribute('aria-pressed', String(visible));
+    });
+});
+
+const stage = document.getElementById('board-stage');
+const shell = document.getElementById('board-shell');
+const tvButton = document.querySelector('[data-tv-toggle]');
+let tvMode = new URLSearchParams(location.search).get('tv') === '1';
+function fitTv() {
+    if (!shell || !tvMode) return;
+    shell.style.zoom = String(Math.min(innerWidth / Math.max(1920, shell.scrollWidth), innerHeight / Math.max(1, shell.offsetHeight)));
+}
+function setTv() {
+    if (!shell) return;
+    stage.classList.toggle('tv-stage', tvMode);
+    shell.classList.toggle('tv-board', tvMode);
+    document.body.classList.toggle('is-tv', tvMode);
+    tvButton.textContent = tvMode ? 'Exit TV view' : 'TV view';
+    tvButton.setAttribute('aria-pressed', String(tvMode));
+    if (!tvMode) shell.style.zoom = '';
+    fitTv();
+}
+if (shell) {
+    tvButton.addEventListener('click', () => { tvMode = !tvMode; setTv(); });
+    new ResizeObserver(fitTv).observe(shell);
+    window.addEventListener('resize', fitTv);
+    setTv();
+}
+
+// The worker caches only public static assets, never private boards or API responses.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('/sw.js').catch(() => {});
+let installPrompt;
+const installButton = document.querySelector('[data-install]');
+window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt = event; if (installButton) installButton.hidden = false; });
+installButton?.addEventListener('click', async () => { if (installPrompt) { await installPrompt.prompt(); installPrompt = null; installButton.hidden = true; } });
+
+
+async function refreshNotifications() {
+    if (document.hidden || !document.querySelector('[data-unread-count]')) return;
+    try {
+        const response = await fetch('/notifications/count', { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' });
+        if (!response.ok) return;
+        const result = await response.json();
+        document.querySelectorAll('[data-unread-count]').forEach(node => { node.textContent = result.unread; node.hidden = result.unread === 0; });
+    } catch { /* The unread count refreshes after reconnection. */ }
+}
+if (document.querySelector('[data-unread-count]')) setInterval(refreshNotifications, 30000);
+
+const chat = document.querySelector('[data-chat]');
+if (chat) {
+    const stream = chat.querySelector('[data-message-stream]');
+    const composer = chat.querySelector('[data-message-form]');
+    const earlier = chat.querySelector('[data-earlier]');
+    let polling = false;
+    let sending = false;
+    function renderMessage(message) {
+        if (stream.querySelector(`[data-message-id="${message.id}"]`)) return null;
+        const article = document.createElement('article');
+        article.className = `message-bubble${message.own ? ' own' : ''}`;
+        article.dataset.messageId = message.id;
+        const heading = document.createElement('div'); heading.className = 'message-author';
+        const author = document.createElement('strong'); author.textContent = message.author;
+        const time = document.createElement('time'); time.textContent = message.time;
+        heading.append(author, time); article.append(heading);
+        if (message.body) { const body = document.createElement('p'); body.textContent = message.body; article.append(body); }
+        message.attachments.forEach(file => {
+            const link = document.createElement('a'); link.className = 'attachment-link'; link.href = file.url;
+            if (file.image) { const img = document.createElement('img'); img.src = file.inline_url; img.alt = file.name; img.loading = 'lazy'; link.append(img); }
+            const name = document.createElement('span'); name.textContent = `↓ ${file.name}`; link.append(name); article.append(link);
+        });
+        return article;
+    }
+    async function updates(before = null) {
+        if (polling || (document.hidden && !before)) return;
+        polling = true;
+        const items = [...stream.querySelectorAll('[data-message-id]')];
+        const url = new URL(chat.dataset.updates, location.origin);
+        if (before) url.searchParams.set('before', before);
+        else { url.searchParams.set('after', items.at(-1)?.dataset.messageId || '0'); url.searchParams.set('mark_read', '1'); }
+        const atBottom = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 100;
+        try {
+            const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+            if (!response.ok) return;
+            const result = await response.json();
+            const fragment = document.createDocumentFragment();
+            result.messages.forEach(message => { const node = renderMessage(message); if (node) fragment.append(node); });
+            if (before) { const previous = stream.scrollHeight; stream.prepend(fragment); stream.scrollTop += stream.scrollHeight - previous; earlier.hidden = result.messages.length < 50; }
+            else { stream.append(fragment); if (atBottom) stream.scrollTop = stream.scrollHeight; }
+            refreshNotifications();
+        } catch { /* The next poll retries without losing the draft. */ }
+        finally { polling = false; }
+    }
+    composer.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (sending) return;
+        const error = composer.querySelector('[data-message-error]'); error.hidden = true;
+        const files = composer.querySelector('input[type="file"]').files;
+        if (files.length > 5 || [...files].some(file => file.size > 10 * 1024 * 1024)) { error.textContent = 'Choose up to 5 files, each no larger than 10 MB.'; error.hidden = false; return; }
+        if (!composer.elements.body.value.trim() && !files.length) { error.textContent = 'Write a message or choose a file.'; error.hidden = false; return; }
+        sending = true; const submit = composer.querySelector('button'); submit.disabled = true; submit.textContent = 'Sending…';
+        try {
+            const response = await fetch(composer.action, { method: 'POST', body: new FormData(composer), headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content } });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(Object.values(result.errors || {}).flat()[0] || result.message || 'Could not send. Your draft is still here.');
+            composer.reset(); composer.elements.client_token.value = result.token;
+            await updates(); stream.scrollTop = stream.scrollHeight;
+        } catch (failure) { error.textContent = failure.message; error.hidden = false; }
+        finally { sending = false; submit.disabled = false; submit.textContent = 'Send'; }
+    });
+    earlier.addEventListener('click', () => updates(stream.querySelector('[data-message-id]')?.dataset.messageId));
+    window.addEventListener('beforeunload', event => { if (composer.elements.body.value.trim() || composer.querySelector('input[type="file"]').files.length) { event.preventDefault(); event.returnValue = ''; } });
+    setInterval(() => updates(), 5000);
+    stream.scrollTop = stream.scrollHeight;
+}
+
+const peopleSearch = document.querySelector('[data-people-search]');
+peopleSearch?.addEventListener('input', () => {
+    const term = peopleSearch.value.toLocaleLowerCase();
+    document.querySelectorAll('.people-picker label').forEach(label => { label.hidden = !label.textContent.toLocaleLowerCase().includes(term); });
+});
+const conversationForm = document.querySelector('.new-conversation form');
+conversationForm?.addEventListener('change', event => {
+    const direct = conversationForm.elements.type.value === 'direct';
+    const members = [...conversationForm.querySelectorAll('input[name="participants[]"]')];
+    if (direct && event.target.matches('input[name="participants[]"]') && event.target.checked) members.forEach(input => { if (input !== event.target) input.checked = false; });
+    if (direct && event.target.name === 'type') { let kept = false; members.forEach(input => { if (input.checked) { input.checked = !kept; kept = true; } }); }
+    conversationForm.elements.name.required = !direct;
+});

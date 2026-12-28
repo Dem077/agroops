@@ -1,0 +1,6 @@
+@extends('layout')
+@section('title','Notifications · AgroNAT')
+@section('content')
+<main class="workspace-shell notifications-page"><div class="workspace-heading"><h1>Notifications</h1><form method="post" action="{{ route('notifications.read-all') }}">@csrf<button class="logout-button">Mark all read</button></form></div>@if(session('status'))<div class="success-banner" role="status">{{ session('status') }}</div>@endif
+@forelse($notifications as $notification)<article class="notification-card {{ $notification->read_at ? '' : 'unread' }}"><div><span class="access-badge">{{ match($notification->data['kind'] ?? 'comment') {'message'=>'Message','access'=>'Access request',default=>($notification->data['department_title'] ?? 'Department').' comment'} }}</span><time>{{ $notification->created_at->format('d M H:i') }}</time></div><h2>{{ $notification->data['author'] }}</h2><p>{{ $notification->data['excerpt'] }}</p><form method="post" action="{{ route('notifications.read',$notification->id) }}">@csrf<button class="logout-button">Open{{ $notification->read_at ? '' : ' & mark read' }}</button></form></article>@empty<p class="directory-empty">You’re up to date. Comments, messages and access requests will appear here.</p>@endforelse<div class="pagination">{{ $notifications->links() }}</div></main>
+@endsection

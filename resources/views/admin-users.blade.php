@@ -1,0 +1,8 @@
+@extends('layout')
+@section('title','User access · AgroNAT')
+@section('content')
+<main class="workspace-shell"><h1>User access</h1><p class="section-description">Approve new profiles, assign departments and choose who is a staff member, HOD or Admin.</p>
+@if(session('status'))<div class="success-banner" role="status">{{ session('status') }}</div>@endif
+@if($errors->any())<div class="error-banner" role="alert">{{ $errors->first() }}</div>@endif
+<div class="access-cards">@foreach($users as $account)<article class="access-card"><div><h2>{{ $account->name }}</h2><p>{{ $account->username }} · {{ $account->email }}</p><span class="access-badge">{{ !$account->approved_at ? 'Awaiting approval' : ($account->active ? 'Active' : 'Inactive') }}</span></div><form method="post" action="{{ route('admin.users.update',$account) }}">@csrf @method('PUT')<label>Role<select name="role">@foreach(['pending'=>'Pending','staff'=>'Staff — view board and use messages','hod'=>'HOD — manage own department','admin'=>'Admin — full management'] as $key=>$label)<option value="{{ $key }}" @selected($account->role===$key)>{{ $label }}</option>@endforeach</select></label><label>Department<select name="department"><option value="">None / Admin</option>@foreach(\App\Support\BoardSchema::departments() as $key=>$title)<option value="{{ $key }}" @selected($account->department===$key)>{{ $title }}</option>@endforeach</select></label><label class="check-label"><input type="checkbox" name="active" value="1" @checked($account->active)> Account active</label><button class="primary-button">Save access</button></form></article>@endforeach</div><div class="pagination">{{ $users->links() }}</div></main>
+@endsection

@@ -359,3 +359,23 @@ document.querySelectorAll('.mobile-nav a[href^="#"]').forEach(link => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 });
+
+
+const liveClock = document.querySelector('[data-live-clock]');
+if (liveClock) {
+    const startedAt = Date.now();
+    const serverTime = Date.parse(liveClock.dateTime);
+    const clockFormatter = new Intl.DateTimeFormat('en-GB', {
+        timeZone: liveClock.dataset.timezone,
+        weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true,
+    });
+    const tick = () => {
+        const current = new Date(serverTime + Date.now() - startedAt);
+        liveClock.dateTime = current.toISOString();
+        liveClock.textContent = clockFormatter.format(current);
+    };
+    tick();
+    setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+}

@@ -48,12 +48,14 @@ class StaffDirectoryTest extends TestCase
         foreach (['staff mem', '0046'] as $search) {
             $this->get('/staff?'.http_build_query(['q' => $search]))->assertOk()
                 ->assertViewHas('members', fn ($members) => $members->modelKeys() === [$member->id])
-                ->assertDontSee('+960 7771234')->assertDontSee('ali@example.test');
+                ->assertDontSee('+960 7771234')->assertDontSee('ali@example.test')
+                ->assertDontSee('id="staff-sales"', false);
         }
 
         foreach (['7771234', '+960 (777) 1234', 'ali@example.test'] as $search) {
             $this->get('/staff?'.http_build_query(['q' => $search]))->assertOk()
-                ->assertViewHas('members', fn ($members) => $members->isEmpty());
+                ->assertViewHas('members', fn ($members) => $members->isEmpty())
+                ->assertSee('No staff found')->assertDontSee('id="staff-sales"', false);
         }
     }
 

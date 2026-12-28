@@ -18,6 +18,7 @@
 <body>
 <x-app-nav />
 @yield('content')
+<x-mobile-nav />
 <x-call-widget />
 </body>
 </html>

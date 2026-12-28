@@ -1121,3 +1121,127 @@ body.is-tv .app-nav { display:none; }
     .phonebook-index a { flex:1;min-height:0;width:18px;font-size:clamp(7px,1.2dvh,9px);line-height:1; }
     .phonebook-contact-row { min-height:74px;padding-block:10px; }
 }
+
+/* Shared app navigation and compact department workspace. */
+.phonebook-simplified { max-width:1100px; padding:28px 24px 100px; }
+.phonebook-simplified .phonebook-header { margin-bottom:20px; }
+.phonebook-simplified .phonebook-search-form { display:grid; grid-template-columns:240px minmax(0,1fr) auto; align-items:end; gap:12px; }
+.phonebook-simplified .phonebook-department { display:flex; flex-direction:column; gap:7px; position:static; width:auto; height:auto; background:transparent; border:0; }
+.phonebook-simplified .phonebook-filter-label { font-size:12px; font-weight:700; color:#547066; }
+.phonebook-simplified .phonebook-department select { position:static; opacity:1; width:100%; height:48px; padding:0 18px; border:1px solid #d6e2db; border-radius:24px; background:white; appearance:auto; font-size:14px; }
+.phonebook-simplified .phonebook-search { height:48px; }
+.phonebook-simplified .phonebook-search input { font-size:14px; }
+.phonebook-simplified .phonebook-clear { display:block; height:48px; }
+.contacts-result-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:24px 0 10px; }
+.contacts-result-heading h2 { margin:0; font-size:17px; }
+.contacts-result-heading .phonebook-count { margin:0; padding:0; font-size:13px; }
+.dashboard-board { max-width:1600px; padding:24px; }
+.board-view-tabs { display:flex; gap:6px; overflow:auto; padding:5px; margin-bottom:24px; border:1px solid #e0e8e3; border-radius:28px; background:#f2f6f3; width:max-content; max-width:100%; }
+.board-view-tabs button { border:0; background:transparent; border-radius:24px; padding:11px 19px; color:#557066; font:inherit; font-size:14px; white-space:nowrap; cursor:pointer; }
+.board-view-tabs button[aria-pressed=true] { background:#194f3f; color:white; box-shadow:0 2px 6px #194f3f20; }
+.dashboard-board .department-grid { display:flex; flex-direction:column; gap:30px; }
+.dashboard-board .department { display:block; padding:0; min-width:0; }
+.dashboard-board .department-heading { display:flex; align-items:center; gap:12px; padding:0 0 14px; color:#194f3f; background:transparent; border:0; }
+.dashboard-board .department-heading h2 { font-size:24px; text-transform:none; margin:0; }
+.dashboard-board .department-strapline { font-size:11px; border-radius:20px; padding:5px 10px; background:#eaf2ed; color:#527165; }
+.department-directory-action { margin-left:auto; font-size:13px; color:#23684f; text-decoration:none; }
+.department-directory-action span { padding:3px 7px; border-radius:12px; background:#eaf2ed; margin-left:5px; }
+.dashboard-board .attendance-summary { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-bottom:16px; }
+.dashboard-board .attendance-card { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:60px; padding:12px 16px; background:#fff; border:1px solid #e0e8e3; border-radius:12px; }
+.dashboard-board .attendance-card b { font-size:11px; text-transform:none; }
+.dashboard-board .attendance-card strong { font-size:22px; }
+.dashboard-board .department-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.dashboard-board .department-form > .module-list { display:contents; }
+.dashboard-board .module-card { display:block; margin:0; padding:0; min-width:0; flex:none; background:#fff; border:1px solid #dfe8e2; border-radius:14px; overflow:hidden; align-self:start; }
+.dashboard-board .module-heading { padding:14px 16px; border:0; background:#f4f8f5; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.dashboard-board .module-heading h3 { font-size:14px; text-transform:none; letter-spacing:0; }
+.dashboard-board .module-heading > span { font-size:11px; }
+.dashboard-board .department-form > .module-card { flex:none; }
+.dashboard-board .table-scroll { display:block; flex:none; border:0; border-radius:0; }
+.dashboard-board .table-scroll table { height:auto; min-width:540px; }
+.dashboard-board .table-scroll th { padding:10px 8px; font-size:11px; background:#fafcfb; text-transform:none; }
+.dashboard-board .table-scroll td { border-color:#edf1ee; }
+.dashboard-board .table-scroll input,.dashboard-board .table-scroll select { min-height:40px; font-size:12px; }
+.dashboard-board .roster-table table { min-width:750px; }
+.dashboard-board .roster-module { grid-column:1/-1; order:10; }
+.dashboard-board .warehouse .roster-module { grid-column:1/-1; order:0; }
+.dashboard-board .sales-metrics-card { grid-column:1/-1; order:-2; }
+.dashboard-board .metrics-grid { grid-template-columns:repeat(6,1fr); gap:0; }
+.dashboard-board .metric-card { border:0; border-right:1px solid #e5ece7; padding:16px; background:white; }
+.dashboard-board .metric-card span { text-transform:none; font-size:11px; }
+.dashboard-board .metric-card input { font-size:24px; }
+.dashboard-board .module-note { padding:10px 16px; margin:0; font-size:11px; }
+.dashboard-board .table-empty-message { padding:20px; text-align:center; font-size:13px; color:#7c9185; }
+.dashboard-board .table-empty-row td::before { display:none; }
+.dashboard-board .handover-grid { display:grid; grid-template-columns:1fr; gap:12px; }
+.dashboard-board .handover-section,.dashboard-board .department-discussions { margin-top:24px; }
+.dashboard-board[data-board-view=production] .department:not(.warehouse),.dashboard-board[data-board-view=operations] .department:not(.operations),.dashboard-board[data-board-view=sales] .department:not(.sales),.dashboard-board[data-board-view=handover] .department-grid { display:none; }
+.dashboard-board:not([data-board-view=all]):not([data-board-view=handover]) .handover-section { display:none; }
+.forecast-week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); padding:12px; gap:5px; }
+.forecast-week button { display:flex; flex-direction:column; align-items:center; gap:5px; border:1px solid #e1e9e4; border-radius:12px; padding:10px 2px; background:white; color:#688275; cursor:pointer; }
+.forecast-week button strong { font-size:20px; color:#244f3d; }
+.forecast-week button span,.forecast-week button small { font-size:10px; }
+.forecast-week button[aria-selected=true] { color:white; background:#1c644b; border-color:#1c644b; }
+.forecast-week button[aria-selected=true] strong { color:white; }
+.dashboard-board .forecast-days { display:block; padding:0 12px 12px; }
+.dashboard-board .forecast-day { margin:0; border:1px solid #e2eae5; border-radius:10px; overflow:hidden; }
+.dashboard-board .forecast-day[hidden] { display:none; }
+.dashboard-board .forecast-day-header { padding:12px; background:#f6f9f7; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.dashboard-board .forecast-day-header h4 { margin:0; font-size:13px; }
+.dashboard-board .forecast-day-header span { font-size:11px; color:#6b8577; }
+.dashboard-board .forecast-empty { display:flex; flex-direction:column; align-items:center; gap:8px; padding:24px 14px; color:#82968b; text-align:center; }
+.dashboard-board .forecast-empty[hidden] { display:none; }
+.dashboard-board .forecast-empty svg { width:24px; height:24px; }
+.dashboard-board .forecast-empty strong { color:#526e60; font-size:13px; }
+.dashboard-board .forecast-empty p { margin:0; font-size:12px; }
+.dashboard-board .forecast-other { margin-top:12px; }
+@media(max-width:767px) {
+ .app-bottom-nav { display:grid; grid-template-columns:repeat(4,1fr)!important; position:fixed; bottom:0; left:0; right:0; z-index:50; padding:7px 8px calc(7px + env(safe-area-inset-bottom)); background:#fff; border-top:1px solid #dfe8e2; box-shadow:0 -3px 18px #194f3f06; }
+ .app-bottom-nav a { display:flex; flex-direction:column; align-items:center; gap:4px; color:#87988f; padding:5px; text-decoration:none; border-radius:12px; }
+ .app-bottom-nav a[aria-current=page] { color:#176347; background:#eff6f1; }
+ .app-bottom-nav a svg { width:22px; height:22px; }
+ .app-bottom-nav a span { font-size:10px!important; font-weight:600; }
+ body:has(.app-bottom-nav) { padding-bottom:78px; }
+ .phonebook-simplified { padding:18px 14px 24px; }
+ .phonebook-simplified .phonebook-search-form { grid-template-columns:minmax(0,1fr) auto; gap:10px; }
+ .phonebook-simplified .phonebook-department { grid-column:1/-1; }
+ .phonebook-simplified .phonebook-department select { opacity:1; position:static; appearance:auto; height:46px; }
+ .phonebook-simplified .phonebook-header h1 { font-size:25px; }
+ .phonebook-simplified .phonebook-results { padding-right:0; }
+ .contacts-result-heading { margin-top:18px; }
+ .dashboard-board { padding:16px 12px 28px; }
+ .board-view-tabs { width:100%; margin-bottom:20px; border-radius:22px; }
+ .board-view-tabs button { padding:10px 14px; font-size:12px; }
+ .dashboard-board .department-heading { flex-wrap:wrap; gap:8px; }
+ .dashboard-board .department-heading h2 { font-size:21px; }
+ .department-directory-action { font-size:11px; }
+ .dashboard-board .attendance-summary { grid-template-columns:repeat(3,1fr); gap:6px; }
+ .dashboard-board .attendance-card { min-height:50px; padding:9px; }
+ .dashboard-board .attendance-card b { font-size:10px; }
+ .dashboard-board .attendance-card strong { font-size:19px; }
+ .dashboard-board .department-form { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+ .dashboard-board .module-card { grid-column:1; }
+ .dashboard-board .metrics-grid { grid-template-columns:repeat(3,1fr); }
+ .dashboard-board .metric-card { padding:12px; }
+ .dashboard-board .module-heading { padding:12px; }
+ .dashboard-board .module-heading > span { display:none; }
+ .dashboard-board .table-scroll table { min-width:550px; }
+ .dashboard-board .table-scroll .mobile-cards { display:table; }
+ .dashboard-board .table-scroll .mobile-cards thead { display:table-header-group; }
+ .dashboard-board .table-scroll .mobile-cards tbody { display:table-row-group; }
+ .dashboard-board .table-scroll .mobile-cards tr { display:table-row; }
+ .dashboard-board .table-scroll .mobile-cards th,.dashboard-board .table-scroll .mobile-cards td { display:table-cell; }
+ .dashboard-board .table-scroll .mobile-cards td::before { display:none; }
+ .messenger-layout { min-height:0!important; }
+}
+.dashboard-board .forecast-title p { margin:4px 0 0; font-size:11px; color:#7a9084; }
+.dashboard-board .forecast-day-heading { padding:12px; background:#f6f9f7; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.dashboard-board .forecast-day-heading > div { display:flex; flex-direction:column; gap:4px; }
+.dashboard-board .forecast-day-heading strong { font-size:13px; }
+.dashboard-board .forecast-day-heading span,.dashboard-board .forecast-empty > span { font-size:11px; color:#7a9084; }
+.dashboard-board #operations-inventory { order:-2; }
+.dashboard-board #operations-logistics { order:-1; }
+@media(min-width:1100px) {
+ .dashboard-board .warehouse .department-form { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); }
+ .dashboard-board .warehouse .roster-module { grid-column:1; }
+}

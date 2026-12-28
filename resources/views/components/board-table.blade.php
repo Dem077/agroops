@@ -3,7 +3,10 @@
 <table class="mobile-cards" aria-label="{{ $label }}">
     <thead><tr>@foreach($headers as $header)<th>{{ $header }}</th>@endforeach @if($forecast && $editable)<th class="row-action-heading">Remove</th>@endif</tr></thead>
     <tbody>
-    @foreach($rows as $localIndex => $row)
+    @php
+        $visibleRows = $editable ? $rows : array_filter($rows, fn($row) => count(array_filter($tableKey === 'handover' ? array_slice($row, 1) : $row, fn($value) => trim((string)$value) !== '')) > 0);
+    @endphp
+    @forelse($visibleRows as $localIndex => $row)
         @php
             $rowIndex = $indices[$localIndex] ?? $localIndex;
         @endphp
@@ -40,7 +43,9 @@
         @endforeach
         @if($forecast && $editable)<td class="row-action" data-label="Remove"><button type="button" data-remove-arrival aria-label="Remove arrival">×</button></td>@endif
         </tr>
-    @endforeach
+    @empty
+        <tr class="table-empty-row"><td colspan="{{ count($headers) }}"><div class="table-empty-message">No entries recorded.</div></td></tr>
+    @endforelse
     </tbody>
 </table>
 </div>

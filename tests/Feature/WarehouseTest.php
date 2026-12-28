@@ -58,6 +58,24 @@ class WarehouseTest extends TestCase
         }
     }
 
+    public function test_read_only_empty_tables_are_compact_and_recorded_rows_remain_visible(): void
+    {
+        $data = BoardSchema::empty('operations');
+        $data['tables']['inventory']['rows'][1][0] = 'Recorded papaya stock';
+        DepartmentBoard::create(['department' => 'operations', 'date' => today()->format('Y-m-d'), 'data' => $data, 'version' => 1]);
+
+        $this->actingAs($this->user('production'))->get('/')
+            ->assertOk()
+            ->assertSee('Recorded papaya stock')
+            ->assertSee('No entries recorded.')
+            ->assertSee('name="data[roster][rows][0][0]"', false);
+
+        $this->actingAs($this->user('admin'))->get('/')
+            ->assertOk()
+            ->assertSee('Recorded papaya stock')
+            ->assertSee('name="data[tables][inventory][rows][1][0]"', false);
+    }
+
     public function test_server_enforces_department_and_admin_permissions(): void
     {
         $date = today()->format('Y-m-d');

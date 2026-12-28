@@ -72,7 +72,13 @@ document.addEventListener('input', event => {
 document.addEventListener('change', event => {
     if (event.target.form?.matches('[data-autosave]')) changed(event.target.form);
     const forecast = event.target.closest('[data-forecast]');
-    if (forecast) updateForecast(forecast);
+    if (forecast) {
+        updateForecast(forecast);
+        if (['3', '4'].includes(event.target.dataset.col)) {
+            const date = (event.target.closest('tr')?.querySelector('[data-col="4"]')?.value || event.target.closest('tr')?.querySelector('[data-col="3"]')?.value || '').slice(0, 10);
+            if ([...forecast.querySelectorAll('[data-forecast-select]')].some(button => button.dataset.forecastSelect === date)) selectForecastDay(forecast, date);
+        }
+    }
     if (event.target.matches('[data-board-date]')) event.target.form.requestSubmit();
 });
 
@@ -105,6 +111,31 @@ function updateAttendance(section) {
     Object.entries(counts).forEach(([key, value]) => { const node = section.querySelector(`[data-count="${key}"]`); if (node) node.textContent = value; });
 }
 
+function selectForecastDay(section, date) {
+    section.querySelectorAll('[data-forecast-select]').forEach(button => {
+        const selected = button.dataset.forecastSelect === date;
+        button.setAttribute('aria-selected', String(selected));
+        button.tabIndex = selected ? 0 : -1;
+    });
+    section.querySelectorAll('[data-forecast-day]').forEach(panel => {
+        if (panel.dataset.forecastDay !== 'other') panel.hidden = panel.dataset.forecastDay !== date;
+    });
+}
+document.addEventListener('click', event => {
+    const button = event.target.closest('[data-forecast-select]');
+    if (button) selectForecastDay(button.closest('[data-forecast]'), button.dataset.forecastSelect);
+});
+document.addEventListener('keydown', event => {
+    const button = event.target.closest('[data-forecast-select]');
+    if (!button || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const section = button.closest('[data-forecast]');
+    const buttons = [...section.querySelectorAll('[data-forecast-select]')];
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (buttons.indexOf(button) + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+    selectForecastDay(section, buttons[index].dataset.forecastSelect);
+    buttons[index].focus();
+});
+
 function updateForecast(section) {
     const groups = [...section.querySelectorAll('[data-forecast-day]')];
     const rows = [...section.querySelectorAll('tr[data-forecast-row]')];
@@ -118,6 +149,8 @@ function updateForecast(section) {
         const items = [...group.querySelectorAll('tbody tr')];
         if (group === fallback) group.hidden = items.length === 0;
         else {
+            const count = section.querySelector(`[data-forecast-tab-count="${group.dataset.forecastDay}"]`);
+            if (count) count.textContent = items.length ? `${items.length} planned` : '—';
             const kg = items.reduce((sum, row) => sum + (Number(row.querySelector('[data-col="2"]')?.value) || 0), 0);
             group.querySelector('[data-forecast-total]').textContent = `${items.length} arrivals · ${kg.toLocaleString()} kg`;
             group.querySelector('.forecast-empty').hidden = items.length > 0;
@@ -348,28 +381,20 @@ document.addEventListener('keydown', event => {
 mobileLayout.addEventListener('change', () => closeNavigation(false));
 closeNavigation(false);
 
-function selectMobileDepartment() {
+function selectBoardSection() {
     if (!shell) return;
-    const selected = ['production', 'operations', 'sales', 'handover'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'production';
-    shell.dataset.mobileSection = selected;
-    document.querySelectorAll('.mobile-nav a[href^="#"]').forEach(link => {
-        if (link.hash === `#${selected}`) link.setAttribute('aria-current', 'page');
-        else link.removeAttribute('aria-current');
-    });
+    const requested = location.hash.slice(1).split('-')[0];
+    const selected = ['all', 'production', 'operations', 'sales', 'handover'].includes(requested) ? requested : (mobileLayout.matches ? 'production' : 'all');
+    shell.dataset.boardView = selected;
+    document.querySelectorAll('button[data-board-section]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.boardSection === selected)));
 }
-window.addEventListener('hashchange', selectMobileDepartment);
-selectMobileDepartment();
-
-document.querySelectorAll('.mobile-nav a[href^="#"]').forEach(link => {
-    link.addEventListener('click', event => {
-        if (!shell || !mobileLayout.matches) return;
-        event.preventDefault();
-        history.replaceState(null, '', link.hash);
-        selectMobileDepartment();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-});
-
+window.addEventListener('hashchange', selectBoardSection);
+mobileLayout.addEventListener('change', selectBoardSection);
+selectBoardSection();
+document.querySelectorAll('button[data-board-section]').forEach(button => button.addEventListener('click', () => {
+    history.replaceState(null, '', `#${button.dataset.boardSection}`);
+    selectBoardSection();
+}));
 
 const liveClock = document.querySelector('[data-live-clock]');
 if (liveClock) {
@@ -415,7 +440,7 @@ import "./communication.js";
 
 const messengerLayout = document.querySelector('.messenger');
 if (messengerLayout) {
-    const fitMessenger = () => { messengerLayout.style.height = `${Math.max(280, (window.visualViewport?.height || innerHeight) - document.querySelector('.app-nav').getBoundingClientRect().height)}px`; };
+    const fitMessenger = () => { messengerLayout.style.height = `${Math.max(280, (window.visualViewport?.height || innerHeight) - document.querySelector('.app-nav').getBoundingClientRect().height - (document.querySelector('.app-bottom-nav')?.getBoundingClientRect().height || 0))}px`; };
     new ResizeObserver(fitMessenger).observe(document.querySelector('.app-nav'));
     window.visualViewport?.addEventListener('resize', fitMessenger);
     window.addEventListener('resize', fitMessenger);
@@ -527,7 +552,7 @@ if (phonebook) {
         searchTimer = setTimeout(() => loadContacts(searchUrl()), 200);
     });
     query.addEventListener('compositionend', () => { form.elements.letter.value = ''; clearTimeout(searchTimer); searchTimer = setTimeout(() => loadContacts(searchUrl()), 200); });
-    department.addEventListener('change', () => loadContacts(searchUrl()));
+    department.addEventListener('change', () => { form.elements.letter.value = ''; loadContacts(searchUrl()); });
     form.addEventListener('submit', event => { event.preventDefault(); loadContacts(searchUrl()); });
     phonebook.querySelector('[data-directory-clear]').addEventListener('click', () => { query.value = ''; form.elements.letter.value = ''; loadContacts(searchUrl()); query.focus(); });
     phonebook.addEventListener('click', event => {

@@ -1,11 +1,11 @@
 @extends('layout')
 @section('content')
 <div id="board-stage">
-<main class="app-shell board-workspace" id="board-shell">
+<main class="app-shell board-workspace dashboard-board" id="board-shell">
     @if(session('status'))<div class="success-banner" role="status">{{ session('status') }}</div>@endif
     @if($errors->any())<div class="error-banner" role="alert">{{ $errors->first() }}</div>@endif
     <div class="error-banner" data-save-error role="alert" hidden></div>
-    <nav class="quick-nav" aria-label="Board sections">@foreach(\App\Support\BoardSchema::DEPARTMENTS as $key=>$title)<a href="#{{ $key }}">{{ $title }}</a>@endforeach<a href="#handover">Handover</a></nav>
+    <nav class="board-view-tabs" aria-label="Department views"><button type="button" data-board-section="all" aria-pressed="true">All departments</button>@foreach(\App\Support\BoardSchema::DEPARTMENTS as $key=>$title)<button type="button" data-board-section="{{ $key }}" aria-pressed="false">{{ $title }}</button>@endforeach<button type="button" data-board-section="handover" aria-pressed="false">Handover</button></nav>
     <div class="department-grid">
     @foreach($sections as $department=>$section)
         @php
@@ -14,20 +14,17 @@
             foreach($data['roster']['rows'] as $row) { if(trim($row[0] ?? '') !== '') { $total++; if(array_key_exists($row[1] ?? '',$counts)) $counts[$row[1]]++; } }
         @endphp
         <section class="department {{ $department === 'production' ? 'warehouse' : $department }}" id="{{ $department }}" data-department="{{ $department }}">
-            <div class="department-heading"><span class="department-number">0{{ $loop->iteration }}</span><h2>{{ $title }}</h2><span class="department-strapline">{{ $editable ? 'Your editable section' : 'View only' }}</span></div>
+            <header class="department-heading"><h2>{{ $title }}</h2><span class="department-strapline">{{ $editable ? 'Can edit' : 'View only' }}</span><a class="department-directory-action" data-leave-board href="{{ route('staff.index',['department'=>$department]) }}">Staff contacts <span>{{ count($section['staff']) }}</span></a></header>
             <div class="attendance-summary"><div class="attendance-card total"><b>Total roster</b><strong data-count="total">{{ $total }}</strong></div>@foreach(['P'=>'Present','L'=>'Leave','S'=>'Sick','O'=>'Off','A'=>'Absent'] as $letter=>$meaning)<div class="attendance-card"><b>{{ $meaning }} ({{ $letter }})</b><strong data-count="{{ $letter }}">{{ $counts[$letter] }}</strong></div>@endforeach</div>
-            <div class="staff-management-slot">
-            <a class="staff-directory-link" data-leave-board href="{{ route('staff.index',['department'=>$department]) }}">{{ $editable ? 'Manage' : 'View' }} {{ $title }} staff &amp; contacts <span>{{ count($section['staff']) }} active</span></a>
-            </div>
             <form id="form-{{ $department }}" method="post" action="{{ route('board.update',[$date,$department]) }}" data-autosave data-department-form="{{ $department }}" class="department-form" data-editable="{{ $editable ? 'true' : 'false' }}">
                 @csrf @method('PUT')<input type="hidden" name="version" value="{{ $section['record']?->version ?? 0 }}">
-                <div class="module-heading"><h3>Staff / hourly assignments</h3><span>Task + location / job ref.</span></div>
-                <x-board-table :headers="\App\Support\BoardSchema::rosterHeaders()" :rows="$data['roster']['rows']" prefix="data[roster][rows]" :label="$title.' staff / hourly assignments'" table-key="roster" :editable="$editable" :staff="$section['staff']" />
+                <section class="module module-card roster-module"><div class="module-heading"><h3>Staff & hourly assignments</h3><span>Task + location / job ref.</span></div>
+                <x-board-table :headers="\App\Support\BoardSchema::rosterHeaders()" :rows="$data['roster']['rows']" prefix="data[roster][rows]" :label="$title.' staff / hourly assignments'" table-key="roster" :editable="$editable" :staff="$section['staff']" /></section>
                 <div class="module-list">
-                @if($department === 'sales')<section class="module"><div class="module-heading"><h3>Today's sales summary</h3></div><div class="metrics-grid">@foreach(['Sales value · MVR','Quantity sold · kg','Buying customers','Orders','Customers contacted','Lost customers'] as $index=>$label)<label class="metric-card"><span>{{ $label }}</span><input name="data[metrics][{{ $index }}]" value="{{ $data['metrics'][$index] ?? '' }}" aria-label="{{ $label }}" type="{{ is_numeric($data['metrics'][$index] ?? '') || empty($data['metrics'][$index]) ? 'number' : 'text' }}" min="0" step="{{ $index < 2 ? 'any' : 1 }}" inputmode="decimal" placeholder="0" @readonly(!$editable)></label>@endforeach</div></section>@endif
+                @if($department === 'sales')<section class="module module-card sales-metrics-card"><div class="module-heading"><h3>Today's sales summary</h3></div><div class="metrics-grid">@foreach(['Sales value · MVR','Quantity sold · kg','Buying customers','Orders','Customers contacted','Lost customers'] as $index=>$label)<label class="metric-card"><span>{{ $label }}</span><input name="data[metrics][{{ $index }}]" value="{{ $data['metrics'][$index] ?? '' }}" aria-label="{{ $label }}" type="{{ is_numeric($data['metrics'][$index] ?? '') || empty($data['metrics'][$index]) ? 'number' : 'text' }}" min="0" step="{{ $index < 2 ? 'any' : 1 }}" inputmode="decimal" placeholder="0" @readonly(!$editable)></label>@endforeach</div></section>@endif
                 @foreach(\App\Support\BoardSchema::tables($department) as $key=>$table)
                     @if($key === 'forecast')<x-forecast :rows="$data['tables'][$key]['rows']" :week="$week" :editable="$editable" />
-                    @else<section class="module" id="{{ $department }}-{{ $key }}"><div class="module-heading"><h3>{{ $table['title'] }}</h3>@if($key === 'inventory')<label class="counted-at">Counted at<input type="time" name="data[countedAt]" value="{{ $data['countedAt'] ?? '' }}" aria-label="Inventory counted at" @readonly(!$editable)></label>@endif</div><x-board-table :headers="$table['headers']" :rows="$data['tables'][$key]['rows']" :prefix="'data[tables]['.$key.'][rows]'" :label="$table['title']" :table-key="$key" :editable="$editable" />@if($key === 'inventory')<p class="module-note">Closing = Opening + Received − Dispatched − Disposed ± Adjustments</p>@endif</section>@endif
+                    @else<section class="module module-card" id="{{ $department }}-{{ $key }}"><div class="module-heading"><h3>{{ $table['title'] }}</h3>@if($key === 'inventory')<label class="counted-at">Counted at<input type="time" name="data[countedAt]" value="{{ $data['countedAt'] ?? '' }}" aria-label="Inventory counted at" @readonly(!$editable)></label>@endif</div><x-board-table :headers="$table['headers']" :rows="$data['tables'][$key]['rows']" :prefix="'data[tables]['.$key.'][rows]'" :label="$table['title']" :table-key="$key" :editable="$editable" />@if($key === 'inventory')<p class="module-note">Closing = Opening + Received − Dispatched − Disposed ± Adjustments</p>@endif</section>@endif
                 @endforeach
                 </div>
                 <noscript>@if($editable)<button type="submit" class="primary-button">Save {{ $title }}</button>@endif</noscript>
@@ -48,5 +45,4 @@
     <footer class="page-footer"><span><b>ATTENDANCE</b> P Present · L Leave · S Sick · O Off · A Absent</span><span><b>TASKS</b> To do / Doing / Done / Hold</span><span>08:00–15:00 · AgroNAT</span></footer>
 </main>
 </div>
-<nav class="mobile-nav" aria-label="Department navigation">@foreach(\App\Support\BoardSchema::DEPARTMENTS as $key=>$title)<a href="#{{ $key }}"><span aria-hidden="true">{{ ['production'=>'▦','operations'=>'☷','sales'=>'↗'][$key] }}</span>{{ $title }}</a>@endforeach<a href="#handover"><span aria-hidden="true">✓</span>Handover</a><a data-leave-board href="{{ route('staff.index') }}"><span aria-hidden="true">♙</span>Staff</a></nav>
 @endsection

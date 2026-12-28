@@ -1,5 +1,5 @@
 <div data-directory-fragment>
-<p class="phonebook-count" role="status">{{ number_format($page->total()) }} {{ $page->total() === 1 ? 'contact' : 'contacts' }}{{ request('q') ? ' found' : '' }}</p>
+<div class="contacts-result-heading"><h2>{{ request('department') ? $departments[request('department')] : 'All staff' }}</h2><p class="phonebook-count" role="status">{{ number_format($page->total()) }} {{ $page->total() === 1 ? 'contact' : 'contacts' }}{{ request('q') ? ' found' : '' }}</p></div>
 @if($members->isEmpty())
     <div class="directory-empty-state"><x-chat-icon name="search"/><h2>No staff found</h2><p>Try another name, staff ID, or department.</p><a href="{{ route('staff.index') }}" data-directory-reset>View all contacts</a></div>
 @else

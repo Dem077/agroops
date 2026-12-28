@@ -1,7 +1,7 @@
 :root {
   font-family: Inter, "Segoe UI", Arial, sans-serif;
   color: #18372e;
-  background: #f2f5f1;
+  background: #fff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -16,7 +16,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 360px; min-height: 100vh; }
+body { margin: 0; min-width: 360px; min-height: 100vh; background:#fff; }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 
@@ -704,7 +704,7 @@ body.is-tv .app-nav { display:none; }
     .app-nav .app-nav-links a,.app-nav .app-nav-links .nav-wide { display:flex;justify-content:flex-start;min-height:46px;padding:12px;font-size:15px; }
     .app-nav .nav-notification-label { display:inline; }
     [data-tv-toggle] { display:none !important; }
-    .board-workspace { background:#f5f7f5;padding:18px 14px calc(90px + env(safe-area-inset-bottom)); }
+    .board-workspace { background:#fff;padding:18px 14px calc(90px + env(safe-area-inset-bottom)); }
     .board-workspace .board-toolbar { align-items:flex-start;border:0;margin:0 0 16px;padding:0;gap:14px; }
     .board-workspace .board-title { font-size:23px; }
     .board-intro p { max-width:none;font-size:12px; }

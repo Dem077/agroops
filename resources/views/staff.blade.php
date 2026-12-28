@@ -13,9 +13,9 @@
     <div class="phonebook-tools">
         <form method="get" action="{{ route('staff.index') }}" class="phonebook-search-form" data-directory-search><input type="hidden" name="letter" value="{{ request('letter') }}">
             <label class="phonebook-department"><span class="phonebook-filter-label">Department</span><select name="department" aria-label="Department"><option value="">All departments</option>@foreach($departments as $key=>$title)<option value="{{ $key }}" @selected(request('department')===$key)>{{ $title }}</option>@endforeach</select></label>
-            <label class="phonebook-search"><x-chat-icon name="search"/><span class="sr-only">Search staff</span><input type="search" name="q" value="{{ request('q') }}" placeholder="{{ auth()->user()->can('view-staff-contacts') ? 'Search name, staff ID or phone…' : 'Search name, staff ID or designation…' }}" maxlength="100" autocomplete="off" data-directory-query></label>
+            <div class="phonebook-search"><x-chat-icon name="search"/><span class="sr-only">Search staff</span><input type="search" aria-label="Search staff" name="q" value="{{ request('q') }}" placeholder="{{ auth()->user()->can('view-staff-contacts') ? 'Search name, staff ID or phone…' : 'Search name, staff ID or designation…' }}" maxlength="100" autocomplete="off" data-directory-query><button type="button" class="phonebook-clear" aria-label="Clear search" title="Clear search" data-directory-clear>×</button></div>
 
-            <button type="button" class="phonebook-clear" aria-label="Clear search" data-directory-clear>Clear</button><noscript><button class="primary-button" type="submit">Search</button></noscript>
+            <noscript><button class="primary-button" type="submit">Search</button></noscript>
         </form>
     </div>
     <p class="phonebook-search-error" role="alert" data-directory-error hidden></p>

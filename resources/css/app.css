@@ -1245,3 +1245,14 @@ body.is-tv .app-nav { display:none; }
  .dashboard-board .warehouse .department-form { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); }
  .dashboard-board .warehouse .roster-module { grid-column:1; }
 }
+
+.phonebook-simplified .phonebook-search-form { grid-template-columns:240px minmax(0,1fr); }
+.phonebook-simplified .phonebook-search { display:flex; align-items:center; gap:10px; min-width:0; padding-right:7px; }
+.phonebook-simplified .phonebook-search input { flex:1; width:0; min-width:0; }
+.phonebook-simplified .phonebook-search input::-webkit-search-cancel-button { appearance:none; }
+.phonebook-simplified .phonebook-search .phonebook-clear { display:grid; place-items:center; flex:0 0 36px; width:36px; height:36px; min-height:36px; padding:0; border:0; border-radius:50%; background:#eef4f0; color:#648073; font-size:23px; line-height:1; cursor:pointer; }
+.phonebook-simplified .phonebook-search .phonebook-clear:hover { background:#e0ece4; color:#194f3f; }
+@media(max-width:767px) {
+ .phonebook-simplified .phonebook-search-form { grid-template-columns:minmax(0,1fr); }
+ .phonebook-simplified .phonebook-search { grid-column:1/-1; width:100%; box-sizing:border-box; }
+}

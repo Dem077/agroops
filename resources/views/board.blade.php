@@ -8,7 +8,7 @@
     @if($errors->any())<div class="error-banner" role="alert">{{ $errors->first() }}</div>@endif
     <div class="error-banner" data-save-error role="alert" hidden></div>
     <nav class="board-view-tabs department-pills" aria-label="Departments">
-        @foreach(['production'=>'Production', 'sales'=>'Sales', 'operations'=>'Operations'] as $key=>$label)
+        @foreach(['production'=>'Productions', 'sales'=>'Sales', 'operations'=>'Operations'] as $key=>$label)
             <a href="{{ $key === 'production' ? route('production', ['date'=>$date]) : route('board', ['department'=>$key, 'date'=>$date]) }}" data-leave-board @if($selectedDepartment === $key) aria-current="page" @endif>{{ $label }}</a>
         @endforeach
     </nav>

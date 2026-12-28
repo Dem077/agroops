@@ -42,7 +42,7 @@ class ScheduleRemarksTest extends TestCase
         $message = Message::first();
         $this->assertSame($conversation->id, $message->conversation_id);
         $this->assertSame($hod->id, $message->user_id);
-        $this->assertSame("Production schedule · 28 Dec 2026\n\n".$payload['body'], $message->body);
+        $this->assertSame("Productions schedule · 28 Dec 2026\n\n".$payload['body'], $message->body);
         $this->assertSame(1, $recipient->unreadNotifications()->count());
         $this->assertSame(0, $other->unreadNotifications()->count());
         $this->actingAs($recipient)->getJson('/messages/inbox')->assertOk()->assertJsonPath('conversations.0.unread', 1);

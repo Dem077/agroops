@@ -8,7 +8,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="description" content="AgroNAT daily activity board for Production, Operations, and Sales.">
+    <meta name="description" content="AgroNAT daily activity board for Productions, Operations, and Sales.">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="/agro-logo.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">

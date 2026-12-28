@@ -45,13 +45,13 @@ class ProductionNotesTest extends TestCase
         $data['tables']['forecast']['rows'] = [['Source', 'Papaya', '70', '2026-12-29', '', 'Planner']];
         DepartmentBoard::create(['department' => 'production', 'date' => '2026-12-28', 'data' => $data, 'version' => 1]);
         $payload = $this->payload();
-        $this->actingAs($hod)->from('/production')->post('/production/notes', $payload)->assertRedirect('/production')->assertSessionHas('status', 'Production note shared to the departments group chat.');
+        $this->actingAs($hod)->from('/production')->post('/production/notes', $payload)->assertRedirect('/production')->assertSessionHas('status', 'Productions note shared to the departments group chat.');
         $this->assertDatabaseCount('conversations', 1);
         $this->assertDatabaseCount('messages', 1);
         $conversation = Conversation::first();
         $this->assertSame('group', $conversation->type);
         $this->assertSame(6, $conversation->participants()->count());
-        $this->assertSame("Production note · 28 Dec 2026\n\n".$payload['production_note'], Message::first()->body);
+        $this->assertSame("Productions note · 28 Dec 2026\n\n".$payload['production_note'], Message::first()->body);
         $board = DepartmentBoard::first();
         $this->assertSame($data['roster']['rows'], $board->data['roster']['rows']);
         $this->assertSame($data['tables'], $board->data['tables']);

@@ -91,4 +91,22 @@ class SalesForecastTest extends TestCase
         $this->assertSame([], $view['data']['tables']['orders']['rows']);
         $this->assertSame([], $view['data']['tables']['contacts']['rows']);
     }
+
+    public function test_sales_summary_formats_read_only_totals_and_preserves_editable_values(): void
+    {
+        $data = BoardSchema::empty('sales');
+        $data['metrics'] = ['12345.50', '80.25', '7', '3', '12', '<b>Legacy total</b>'];
+        DepartmentBoard::create(['date' => '2026-12-28', 'department' => 'sales', 'data' => $data, 'version' => 1]);
+        $this->actingAs(User::factory()->create())->get('/?department=sales&date=2026-12-28')->assertOk()
+            ->assertSee('12,345.50')->assertSee('80.25')->assertSee('<b>Legacy total</b>')->assertDontSee('<b>Legacy total</b>', false);
+        $response = $this->actingAs(User::factory()->create(['role' => 'hod', 'department' => 'sales']))->get('/?department=sales&date=2026-12-28')->assertOk();
+        $document = new \DOMDocument;
+        @$document->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($document);
+        $value = $xpath->query('//input[@name="data[metrics][0]"]')->item(0);
+        $this->assertSame('12345.50', $value->getAttribute('value'));
+        $this->assertSame('any', $value->getAttribute('step'));
+        $this->assertSame('Sales value · MVR', $value->getAttribute('aria-label'));
+        $this->assertSame($data['metrics'], DepartmentBoard::first()->data['metrics']);
+    }
 }

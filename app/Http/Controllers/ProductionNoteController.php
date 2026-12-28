@@ -19,9 +19,9 @@ class ProductionNoteController extends Controller
     {
         Gate::authorize('edit-department', 'production');
         $data = $request->validate(['date' => 'required|date_format:Y-m-d', 'production_note' => 'required|string|max:4000', 'client_token' => 'required|uuid']);
-        $body = 'Productions note · '.CarbonImmutable::parse($data['date'])->format('d M Y')."\n\n".$data['production_note'];
+        $body = 'Production note · '.CarbonImmutable::parse($data['date'])->format('d M Y')."\n\n".$data['production_note'];
         DB::transaction(function () use ($request, $store, $data, $body): void {
-            $conversation = Conversation::firstOrCreate(['system_key' => Conversation::DEPARTMENT_GROUP], ['type' => 'group', 'name' => 'Sales, Marketing, Operations & Productions', 'created_by' => $request->user()->id]);
+            $conversation = Conversation::firstOrCreate(['system_key' => Conversation::DEPARTMENT_GROUP], ['type' => 'group', 'name' => 'Sales, Marketing, Operations & Production', 'created_by' => $request->user()->id]);
             $conversation->syncDepartmentParticipants();
             $message = Message::firstOrCreate(['user_id' => $request->user()->id, 'client_token' => $data['client_token']], ['conversation_id' => $conversation->id, 'body' => $body]);
             abort_unless($message->conversation_id === $conversation->id && $message->body === $body, 409);
@@ -42,6 +42,6 @@ class ProductionNoteController extends Controller
             Realtime::users($recipients->modelKeys(), 'message', ['conversation_id' => $conversation->id, 'message_id' => $message->id]);
         });
 
-        return back()->with('status', 'Productions note shared to the departments group chat.');
+        return back()->with('status', 'Production note shared to the departments group chat.');
     }
 }

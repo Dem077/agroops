@@ -1,6 +1,6 @@
 @props(['note', 'date', 'conversation' => null])
 <section class="schedule-remarks shared-production-note">
-    <header><div><h3>Productions note</h3><p>Shared group: Sales, Marketing, Operations &amp; Productions, with HODs and Admin.</p></div><x-chat-icon name="group"/></header>
+    <header><div><h3>Production note</h3><p>Shared group: Sales, Marketing, Operations &amp; Production, with HODs and Admin.</p></div><x-chat-icon name="group"/></header>
     @if($note !== '')<p class="production-note-text">{{ $note }}</p>@endif
     @if($conversation)<a class="shared-group-link" data-leave-board href="{{ route('conversations.show', $conversation) }}">Open departments group chat →</a>@endif
     @can('edit-department', 'production')

@@ -10,7 +10,7 @@ class PrepareDepartmentChat extends Command
 {
     protected $signature = 'warehouse:department-chat';
 
-    protected $description = 'Prepare the shared Sales, Marketing, Operations and Productions group without sending messages';
+    protected $description = 'Prepare the shared Sales, Marketing, Operations and Production group without sending messages';
 
     public function handle(): int
     {
@@ -20,10 +20,7 @@ class PrepareDepartmentChat extends Command
 
             return self::FAILURE;
         }
-        $group = Conversation::firstOrCreate(['system_key' => Conversation::DEPARTMENT_GROUP], ['type' => 'group', 'name' => 'Sales, Marketing, Operations & Productions', 'created_by' => $admin->id]);
-        if ($group->name !== 'Sales, Marketing, Operations & Productions') {
-            $group->update(['name' => 'Sales, Marketing, Operations & Productions']);
-        }
+        $group = Conversation::firstOrCreate(['system_key' => Conversation::DEPARTMENT_GROUP], ['type' => 'group', 'name' => 'Sales, Marketing, Operations & Production', 'created_by' => $admin->id]);
         $group->syncDepartmentParticipants();
         $this->info('Shared department group ready. No messages sent.');
 

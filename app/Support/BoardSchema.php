@@ -6,7 +6,7 @@ use Carbon\CarbonImmutable;
 
 class BoardSchema
 {
-    public const DEPARTMENTS = ['production' => 'Productions', 'operations' => 'Operations', 'sales' => 'Sales'];
+    public const DEPARTMENTS = ['production' => 'Production', 'operations' => 'Operations', 'sales' => 'Sales'];
 
     public static function departments(): array
     {

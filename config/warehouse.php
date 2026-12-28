@@ -2,7 +2,7 @@
 
 return [
     'departments' => [
-        'production' => 'Productions', 'operations' => 'Operations', 'sales' => 'Sales & Marketing',
+        'production' => 'Production', 'operations' => 'Operations', 'sales' => 'Sales & Marketing',
         'business-development' => 'Business Development', 'human-resources' => 'Human Resources',
         'finance' => 'Finance & Accounts', 'administration' => 'Administration', 'projects' => 'Project',
         'md-bureau' => 'MD Bureau', 'corporate-affairs' => 'Corporate Affairs', 'procurement' => 'Procurement',

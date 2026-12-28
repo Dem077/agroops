@@ -243,7 +243,7 @@ class WarehouseTest extends TestCase
         $data = BoardSchema::empty('production');
         $data['handoverRows'][0] = ['Sales', 'Harvest ready', 'Ali', 'Tomorrow', 'To do'];
         $this->putJson("/boards/$date/production", ['version' => 0, 'data' => $data])->assertOk();
-        $this->assertSame('Productions', DepartmentBoard::first()->data['handoverRows'][0][0]);
+        $this->assertSame('Production', DepartmentBoard::first()->data['handoverRows'][0][0]);
     }
 
     public function test_archiving_is_opt_in_idempotent_and_never_deletes_staff_or_boards(): void

@@ -1,0 +1,11 @@
+{
+  "name": "agronat-warehouse-board",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "provision": "node --env-file=.env scripts/provision-appwrite.mjs"
+  },
+  "dependencies": {
+    "node-appwrite": "^33.1.0"
+  }
+}

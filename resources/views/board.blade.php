@@ -2,22 +2,6 @@
 @section('content')
 <div id="board-stage">
 <main class="app-shell board-workspace" id="board-shell">
-    <header class="page-header board-toolbar">
-        <div class="board-intro"><h1 class="board-title">Department overview</h1><p>Attendance, tasks and department updates for the selected date.</p></div>
-        <div class="header-right">
-            <div class="board-meta">
-                <form method="get" id="date-form"><label>Date<input type="date" name="date" value="{{ $date }}" required data-board-date></label><input type="hidden" name="tv" value="{{ request('tv') ? 1 : 0 }}"><button class="sr-only" type="submit">Open date</button></form>
-                <form method="post" action="{{ route('board.metadata', $date) }}" data-autosave class="metadata-form">
-                    @csrf @method('PUT')<input type="hidden" name="version" value="{{ $metadata?->version ?? 0 }}">
-                    <label>Site<input name="site" value="{{ $metadata?->site }}" @readonly(!auth()->user()->can('edit-metadata')) placeholder="Site"></label>
-                    <label>Duty lead<input name="duty_lead" value="{{ $metadata?->duty_lead }}" @readonly(!auth()->user()->can('edit-metadata')) placeholder="Name"></label>
-                    @can('edit-metadata')<noscript><button type="submit">Save details</button></noscript>@endcan
-                </form>
-                <div class="updated-meta"><span>Updated at</span><strong data-updated>{{ collect($sections)->pluck('record.updated_at')->filter()->max()?->format('H:i') ?? '—' }}</strong></div>
-            </div>
-            <div class="user-actions"><span class="save-state" aria-live="polite" data-global-status><i></i>All changes saved</span><button type="button" class="logout-button" data-tv-toggle aria-pressed="false">TV view</button><button type="button" class="logout-button" data-install hidden>Install app</button></div>
-        </div>
-    </header>
     @if(session('status'))<div class="success-banner" role="status">{{ session('status') }}</div>@endif
     @if($errors->any())<div class="error-banner" role="alert">{{ $errors->first() }}</div>@endif
     <div class="error-banner" data-save-error role="alert" hidden></div>

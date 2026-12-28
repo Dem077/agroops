@@ -168,7 +168,7 @@ const stage = document.getElementById('board-stage');
 const shell = document.getElementById('board-shell');
 const tvButton = document.querySelector('[data-tv-toggle]');
 const mobileLayout = window.matchMedia('(max-width: 700px)');
-let tvMode = !mobileLayout.matches && new URLSearchParams(location.search).get('tv') === '1';
+let tvMode = Boolean(tvButton) && !mobileLayout.matches && new URLSearchParams(location.search).get('tv') === '1';
 function fitTv() {
     if (!shell || !tvMode) return;
     shell.style.zoom = String(Math.min(innerWidth / Math.max(1920, shell.scrollWidth), innerHeight / Math.max(1, shell.offsetHeight)));
@@ -178,13 +178,13 @@ function setTv() {
     stage.classList.toggle('tv-stage', tvMode);
     shell.classList.toggle('tv-board', tvMode);
     document.body.classList.toggle('is-tv', tvMode);
-    tvButton.textContent = tvMode ? 'Exit TV view' : 'TV view';
-    tvButton.setAttribute('aria-pressed', String(tvMode));
+    if (tvButton) tvButton.textContent = tvMode ? 'Exit TV view' : 'TV view';
+    tvButton?.setAttribute('aria-pressed', String(tvMode));
     if (!tvMode) shell.style.zoom = '';
     fitTv();
 }
 if (shell) {
-    tvButton.addEventListener('click', () => { tvMode = !tvMode; setTv(); });
+    tvButton?.addEventListener('click', () => { tvMode = !tvMode; setTv(); });
     new ResizeObserver(fitTv).observe(shell);
     window.addEventListener('resize', fitTv);
     mobileLayout.addEventListener('change', () => { if (mobileLayout.matches) { tvMode = false; setTv(); } });
@@ -294,20 +294,49 @@ conversationForm?.addEventListener('change', event => {
 
 const menuToggle = document.querySelector('[data-menu-toggle]');
 const appNavigation = document.getElementById('app-navigation');
-function closeNavigation() {
+const menuBackdrop = document.querySelector('[data-menu-backdrop]');
+const menuClose = document.querySelector('[data-menu-close]');
+function closeNavigation(restoreFocus = true) {
+    const wasOpen = menuToggle?.getAttribute('aria-expanded') === 'true';
     menuToggle?.setAttribute('aria-expanded', 'false');
     menuToggle?.setAttribute('aria-label', 'Open navigation');
     appNavigation?.classList.remove('is-open');
+    menuBackdrop?.classList.remove('is-open');
+    document.body.classList.remove('navigation-open');
+    if (appNavigation) {
+        appNavigation.inert = mobileLayout.matches;
+        appNavigation.removeAttribute('aria-modal');
+        appNavigation.removeAttribute('role');
+    }
+    if (wasOpen && restoreFocus) menuToggle.focus();
 }
 menuToggle?.addEventListener('click', () => {
-    const expanded = menuToggle.getAttribute('aria-expanded') !== 'true';
-    menuToggle.setAttribute('aria-expanded', String(expanded));
-    menuToggle.setAttribute('aria-label', expanded ? 'Close navigation' : 'Open navigation');
-    appNavigation.classList.toggle('is-open', expanded);
+    if (menuToggle.getAttribute('aria-expanded') === 'true') { closeNavigation(); return; }
+    menuToggle.setAttribute('aria-expanded', 'true');
+    menuToggle.setAttribute('aria-label', 'Close navigation');
+    appNavigation.inert = false;
+    appNavigation.setAttribute('role', 'dialog');
+    appNavigation.setAttribute('aria-modal', 'true');
+    appNavigation.classList.add('is-open');
+    menuBackdrop.classList.add('is-open');
+    document.body.classList.add('navigation-open');
+    menuClose.focus();
 });
-appNavigation?.addEventListener('click', event => { if (event.target.closest('a')) closeNavigation(); });
-document.addEventListener('keydown', event => { if (event.key === 'Escape') closeNavigation(); });
-document.addEventListener('click', event => { if (!event.target.closest('.app-nav')) closeNavigation(); });
+menuClose?.addEventListener('click', () => closeNavigation());
+menuBackdrop?.addEventListener('click', () => closeNavigation());
+appNavigation?.addEventListener('click', event => { if (event.target.closest('a')) closeNavigation(false); });
+document.addEventListener('keydown', event => {
+    if (menuToggle?.getAttribute('aria-expanded') !== 'true') return;
+    if (event.key === 'Escape') { event.preventDefault(); closeNavigation(); }
+    if (event.key === 'Tab') {
+        const controls = [...appNavigation.querySelectorAll('a[href], button')].filter(control => control.getClientRects().length);
+        const first = controls[0], last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+});
+mobileLayout.addEventListener('change', () => closeNavigation(false));
+closeNavigation(false);
 
 function selectMobileDepartment() {
     if (!shell) return;

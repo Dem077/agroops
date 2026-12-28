@@ -21,7 +21,7 @@ class BoardSchema
     public static function tables(string $department): array
     {
         return match ($department) {
-            'production' => ['forecast' => ['title' => 'Seven-day harvest / arrivals schedule', 'headers' => ['Island / farmer', 'Crop', 'Est. kg', 'Harvest date', 'Arrival date + time', 'Confirmed by'], 'count' => 0]],
+            'production' => ['forecast' => ['title' => 'Seven-day harvest calendar', 'headers' => ['Island / farmer', 'Crop', 'Est. kg', 'Harvest date', 'Arrival date + time', 'Confirmed by'], 'count' => 0]],
             'operations' => [
                 'inventory' => ['title' => 'Inventory update', 'headers' => ['Crop', 'Opening kg', 'Received kg', 'Dispatched kg', 'Disposed kg', 'Adjust ± kg', 'Closing kg'], 'count' => 4],
                 'disposal' => ['title' => 'Daily crop disposal', 'headers' => ['Crop / lot ref.', 'kg', 'Reason', 'Approved by'], 'count' => 3],
@@ -92,7 +92,7 @@ class BoardSchema
 
     public static function scheduledDate(array $row): string
     {
-        return substr($row[4] ?: ($row[3] ?? ''), 0, 10);
+        return substr($row[3] ?? '', 0, 10);
     }
 
     public static function control(string $header, string $table): array

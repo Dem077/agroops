@@ -75,7 +75,7 @@ document.addEventListener('change', event => {
     if (forecast) {
         updateForecast(forecast);
         if (['3', '4'].includes(event.target.dataset.col)) {
-            const date = (event.target.closest('tr')?.querySelector('[data-col="4"]')?.value || event.target.closest('tr')?.querySelector('[data-col="3"]')?.value || '').slice(0, 10);
+            const date = (event.target.closest('tr')?.querySelector('[data-col="3"]')?.value || '').slice(0, 10);
             if ([...forecast.querySelectorAll('[data-forecast-select]')].some(button => button.dataset.forecastSelect === date)) selectForecastDay(forecast, date);
         }
     }
@@ -161,7 +161,7 @@ function updateWorkForecast(section) {
         container.replaceChildren();
         section.querySelectorAll('tr[data-forecast-row]').forEach(row => {
             const values = [...row.querySelectorAll('[data-col]')].map(input => input.value);
-            [[3, 'Harvest'], [4, 'Arrival']].forEach(([column, type]) => {
+            [[3, 'Harvest']].forEach(([column, type]) => {
                 if (values[column]?.slice(0, 10) !== day.dataset.workDay) return;
                 const event = document.createElement('article'); event.className = 'work-event';
                 const badge = document.createElement('span'); badge.className = 'work-event-type'; badge.textContent = `${type} ${column === 4 ? values[4].slice(11, 16) : ''}`;
@@ -170,7 +170,7 @@ function updateWorkForecast(section) {
                 event.append(badge, crop, detail); container.append(event);
             });
         });
-        if (!container.children.length) { const empty = document.createElement('p'); empty.className = 'work-day-empty'; empty.textContent = 'No harvests or arrivals scheduled'; container.append(empty); }
+        if (!container.children.length) { const empty = document.createElement('p'); empty.className = 'work-day-empty'; empty.textContent = 'No harvest scheduled'; container.append(empty); }
     });
 }
 
@@ -179,7 +179,7 @@ function updateForecast(section) {
     const rows = [...section.querySelectorAll('tr[data-forecast-row]')];
     const fallback = groups.find(group => group.dataset.forecastDay === 'other');
     rows.forEach(row => {
-        const date = (row.querySelector('[data-col="4"]')?.value || row.querySelector('[data-col="3"]')?.value || '').slice(0, 10);
+        const date = (row.querySelector('[data-col="3"]')?.value || '').slice(0, 10);
         const group = groups.find(group => group.dataset.forecastDay === date) || fallback;
         group.querySelector('tbody').append(row);
     });
@@ -190,7 +190,7 @@ function updateForecast(section) {
             const count = section.querySelector(`[data-forecast-tab-count="${group.dataset.forecastDay}"]`);
             if (count) count.textContent = items.length ? `${items.length} planned` : '—';
             const kg = items.reduce((sum, row) => sum + (Number(row.querySelector('[data-col="2"]')?.value) || 0), 0);
-            group.querySelector('[data-forecast-total]').textContent = `${items.length} arrivals · ${kg.toLocaleString()} kg`;
+            group.querySelector('[data-forecast-total]').textContent = `${items.length} harvests · ${kg.toLocaleString()} kg`;
             group.querySelector('.forecast-empty').hidden = items.length > 0;
             group.querySelector('[data-forecast-table]').hidden = items.length === 0;
         }
@@ -211,7 +211,7 @@ document.addEventListener('click', event => {
         const row = fragment.querySelector('tbody tr');
         row.dataset.rowKey = String(nextIndex);
         row.querySelectorAll('[name]').forEach(input => { input.name = input.name.replace('__INDEX__', String(nextIndex)); });
-        row.querySelector('[data-col="4"]').value = `${add.dataset.addArrival}T08:00`;
+        row.querySelector('[data-col="3"]').value = add.dataset.addArrival;
         add.closest('[data-forecast-day]').querySelector('tbody').append(row);
         updateForecast(section);
         changed(section.closest('form'));

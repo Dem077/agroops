@@ -1,7 +1,7 @@
 @props(['headers', 'rows', 'prefix', 'label', 'tableKey' => '', 'editable' => false, 'staff' => [], 'indices' => null, 'forecast' => false, 'form' => null])
 <div class="table-scroll {{ $tableKey === 'roster' ? 'roster-table' : '' }}">
 <table class="mobile-cards" aria-label="{{ $label }}">
-    <thead><tr>@foreach($headers as $header)<th>{{ $header }}</th>@endforeach @if($forecast && $editable)<th class="row-action-heading">Remove</th>@endif</tr></thead>
+    <thead><tr>@foreach($headers as $column=>$header)@if(!$forecast || $column !== 4)<th>{{ $header }}</th>@endif @endforeach @if($forecast && $editable)<th class="row-action-heading">Remove</th>@endif</tr></thead>
     <tbody>
     @php
         $visibleRows = $editable ? $rows : array_filter($rows, fn($row) => count(array_filter($tableKey === 'handover' ? array_slice($row, 1) : $row, fn($value) => trim((string)$value) !== '')) > 0);
@@ -21,6 +21,9 @@
                 $fieldName = $prefix.'['.$rowIndex.']['.$column.']';
                 $fieldLabel = $label.', row '.(is_numeric($rowIndex) ? $rowIndex + 1 : 1).', '.$header;
             @endphp
+            @if($forecast && $column === 4)
+                <td class="legacy-arrival-field"><input type="hidden" name="{{ $fieldName }}" value="{{ $value }}" data-col="4"></td>
+            @else
             <td data-label="{{ $header }}">
                 @if(!$editable)
                     <span class="readonly-cell {{ $value === '' ? 'cell-empty' : '' }} {{ $header === 'Att.' && $value !== '' ? 'attendance-value attendance-'.$value : '' }}" title="{{ $header === 'Att.' ? ['P'=>'Present','L'=>'Leave','S'=>'Sick','O'=>'Off','A'=>'Absent'][$value] ?? 'Not recorded' : $value }}">{{ $value !== '' ? $value : '—' }}</span>
@@ -40,8 +43,9 @@
                         @if($type === 'text') placeholder="{{ str_contains($header, 'name') || in_array($header, ['Owner','Assigned to','Confirmed by','Approved by','Responsible person']) ? 'Enter name' : 'Enter details' }}" @endif>
                 @endif
             </td>
+            @endif
         @endforeach
-        @if($forecast && $editable)<td class="row-action" data-label="Remove"><button type="button" data-remove-arrival aria-label="Remove arrival">×</button></td>@endif
+        @if($forecast && $editable)<td class="row-action" data-label="Remove"><button type="button" data-remove-arrival aria-label="Remove harvest">×</button></td>@endif
         </tr>
     @empty
         <tr class="table-empty-row"><td colspan="{{ count($headers) }}"><div class="table-empty-message">No entries recorded.</div></td></tr>

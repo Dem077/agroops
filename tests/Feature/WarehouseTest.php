@@ -160,7 +160,7 @@ class WarehouseTest extends TestCase
         foreach ($days as $day) {
             $response->assertSee('data-forecast-day="'.$day.'"', false);
         }
-        $this->assertSame('2026-12-30', BoardSchema::scheduledDate($data['tables']['forecast']['rows'][0]));
+        $this->assertSame('2026-12-28', BoardSchema::scheduledDate($data['tables']['forecast']['rows'][0]));
     }
 
     public function test_production_calendar_shares_notes_and_shows_staff_schedule_without_handover(): void
@@ -172,7 +172,7 @@ class WarehouseTest extends TestCase
         $data['handoverRows'][0] = ['Production', 'Confirm boat booking', 'Planner', 'Tomorrow 08:00', 'To do'];
         $this->actingAs($this->user('production'))->putJson("/boards/$date/production", ['version' => 0, 'data' => $data])->assertOk();
         $this->get('/production')->assertOk()->assertDontSee('Production handover')->assertSee('Daily staff schedule')
-            ->assertSee('Seven-day calendar')->assertSee('Saved assignment')->assertDontSee('attendance-summary', false);
+            ->assertSee('Seven-day harvest calendar')->assertSee('Saved assignment')->assertDontSee('attendance-summary', false);
         $this->assertSame($data['roster']['rows'], DepartmentBoard::first()->data['roster']['rows']);
 
         $this->actingAs($this->user('sales'))->get('/')->assertOk()->assertSee($data['note'])->assertSee('/production');
@@ -182,7 +182,7 @@ class WarehouseTest extends TestCase
         $this->actingAs($this->user('admin'))->get('/production')->assertOk()->assertSee('name="data[note]"', false);
     }
 
-    public function test_production_work_forecast_includes_separate_harvest_and_arrival_days(): void
+    public function test_seven_day_production_calendar_shows_only_harvest_dates(): void
     {
         $data = BoardSchema::empty('production');
         $data['tables']['forecast']['rows'] = [['Island source', 'Forecast papaya', '80', '2026-12-29', '2026-12-31T09:30', 'Planner']];
@@ -195,8 +195,9 @@ class WarehouseTest extends TestCase
         $arrival = $xpath->query('//*[@data-work-day="2026-12-31"]')->item(0)->textContent;
         $this->assertStringContainsString('Harvest', $harvest);
         $this->assertStringContainsString('Forecast papaya', $harvest);
-        $this->assertStringContainsString('Arrival 09:30', $arrival);
-        $this->assertStringContainsString('80 kg', $arrival);
+        $this->assertStringNotContainsString('Arrival', $arrival);
+        $this->assertStringNotContainsString('Forecast papaya', $arrival);
+        $this->assertStringContainsString('80 kg', $harvest);
         $this->assertCount(7, $xpath->query('//*[@data-work-day]'));
     }
 

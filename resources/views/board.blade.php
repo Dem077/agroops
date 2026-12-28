@@ -8,12 +8,12 @@
     @if($errors->any())<div class="error-banner" role="alert">{{ $errors->first() }}</div>@endif
     <div class="error-banner" data-save-error role="alert" hidden></div>
     @if($productionPage)
-    <header class="production-page-heading"><div><p>Production planning</p><h1>Harvest &amp; arrivals</h1><span>Plan harvests and deliveries for the next seven days.</span></div><a href="{{ route('board') }}" data-leave-board>Overview</a></header>
+    <header class="production-page-heading"><div><p>Production planning</p><h1>Harvest calendar</h1><span>Plan harvests for the next seven days.</span></div><a href="{{ route('board') }}" data-leave-board>Overview</a></header>
     @else
     <nav class="board-view-tabs" aria-label="Department views"><button type="button" data-board-section="all" aria-pressed="true">Overview</button><a href="{{ route('production') }}" data-leave-board>Production calendar</a>@foreach(['operations'=>'Operations','sales'=>'Sales'] as $key=>$title)<button type="button" data-board-section="{{ $key }}" aria-pressed="false">{{ $title }}</button>@endforeach<button type="button" data-board-section="handover" aria-pressed="false">Handover</button></nav>
     @endif
     @if(!$productionPage)
-    <aside class="production-shared-update"><div><h2>From Production</h2><p>{{ ($productionSection['data']['note'] ?? '') ?: 'Harvest planning, arrivals and production updates.' }}</p></div><a href="{{ route('production') }}" data-leave-board>Production calendar →</a></aside>
+    <aside class="production-shared-update"><div><h2>From Production</h2><p>{{ ($productionSection['data']['note'] ?? '') ?: 'Harvest planning and production updates.' }}</p></div><a href="{{ route('production') }}" data-leave-board>Production calendar →</a></aside>
     @endif
     <div class="department-grid">
     @foreach($sections as $department=>$section)
@@ -37,13 +37,13 @@
                 <div class="module-list">
                 @if($department === 'sales')<section class="module module-card sales-metrics-card"><div class="module-heading"><h3>Today's sales summary</h3></div><div class="metrics-grid">@foreach(['Sales value · MVR','Quantity sold · kg','Buying customers','Orders','Customers contacted','Lost customers'] as $index=>$label)<label class="metric-card"><span>{{ $label }}</span><input name="data[metrics][{{ $index }}]" value="{{ $data['metrics'][$index] ?? '' }}" aria-label="{{ $label }}" type="{{ is_numeric($data['metrics'][$index] ?? '') || empty($data['metrics'][$index]) ? 'number' : 'text' }}" min="0" step="{{ $index < 2 ? 'any' : 1 }}" inputmode="decimal" placeholder="0" @readonly(!$editable)></label>@endforeach</div></section>@endif
                 @foreach(\App\Support\BoardSchema::tables($department) as $key=>$table)
-                    @if($key === 'forecast')@if($editable)<section class="production-event-editor" hidden><header class="calendar-editor-heading"><h3>Plan harvests &amp; arrivals</h3><button type="button" data-close-event-editor aria-label="Close event editor">×</button></header><x-forecast :rows="$data['tables'][$key]['rows']" :week="$week" :editable="$editable" /></section><noscript><style>.production-event-editor[hidden]{display:block}</style></noscript>@endif
+                    @if($key === 'forecast')@if($editable)<section class="production-event-editor" hidden><header class="calendar-editor-heading"><h3>Plan a harvest</h3><button type="button" data-close-event-editor aria-label="Close event editor">×</button></header><x-forecast :rows="$data['tables'][$key]['rows']" :week="$week" :editable="$editable" /></section><noscript><style>.production-event-editor[hidden]{display:block}</style></noscript>@endif
                     @else<section class="module module-card" id="{{ $department }}-{{ $key }}"><div class="module-heading"><h3>{{ $table['title'] }}</h3>@if($key === 'inventory')<label class="counted-at">Counted at<input type="time" name="data[countedAt]" value="{{ $data['countedAt'] ?? '' }}" aria-label="Inventory counted at" @readonly(!$editable)></label>@endif</div><x-board-table :headers="$table['headers']" :rows="$data['tables'][$key]['rows']" :prefix="'data[tables]['.$key.'][rows]'" :label="$table['title']" :table-key="$key" :editable="$editable" />@if($key === 'inventory')<p class="module-note">Closing = Opening + Received − Dispatched − Disposed ± Adjustments</p>@endif</section>@endif
                 @endforeach
                 </div>
                 @if($productionPage)
                     <section class="module module-card production-note"><div class="module-heading"><h3>Production note</h3><span>Shared with all departments</span></div>
-                        @if($editable)<label class="production-note-field"><span class="sr-only">Production note for all staff</span><textarea name="data[note]" rows="4" maxlength="10000" placeholder="Share harvest updates, delivery changes or instructions for other departments…">{{ $data['note'] ?? '' }}</textarea></label>@else<p class="production-note-text">{{ ($data['note'] ?? '') ?: 'No production note shared yet.' }}</p>@endif
+                        @if($editable)<label class="production-note-field"><span class="sr-only">Production note for all staff</span><textarea name="data[note]" rows="4" maxlength="10000" placeholder="Share harvest updates or instructions for other departments…">{{ $data['note'] ?? '' }}</textarea></label>@else<p class="production-note-text">{{ ($data['note'] ?? '') ?: 'No production note shared yet.' }}</p>@endif
                     </section>
 
                 @endif

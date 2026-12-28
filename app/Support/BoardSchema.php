@@ -31,8 +31,8 @@ class BoardSchema
                 'payments' => ['title' => 'Farmer payment follow-up', 'headers' => ['Farmer / invoice ref.', 'Due date', 'Payment status', 'Finance confirmed by / ref.'], 'count' => 4],
             ],
             'sales' => [
-                'orders' => ['title' => 'Sales / order schedule', 'headers' => ['Customer / order ref.', 'Crop / qty (kg)', 'Dispatch by', 'Owner', 'Status'], 'count' => 4],
-                'contacts' => ['title' => 'Customer contacts / lost customers', 'headers' => ['Customer', 'Contact time', 'Outcome', 'Next action / loss reason', 'Owner', 'Due'], 'count' => 5],
+                'orders' => ['title' => 'Orders & dispatches', 'headers' => ['Customer / order ref.', 'Crop / qty (kg)', 'Dispatch by', 'Owner', 'Status'], 'count' => 4],
+                'contacts' => ['title' => 'Customer follow-ups', 'headers' => ['Customer', 'Contact time', 'Outcome', 'Next action / loss reason', 'Owner', 'Due'], 'count' => 5],
             ],
             default => [],
         };
@@ -116,6 +116,7 @@ class BoardSchema
             return ['type' => 'select', 'options' => $options];
         }
         $type = match (true) {
+            ($table === 'orders' && $header === 'Dispatch by') || ($table === 'contacts' && $header === 'Due') => 'datetime-local',
             in_array($header, ['Harvest date', 'Due date']) => 'date',
             $header === 'Arrival date + time' => 'datetime-local',
             in_array($header, ['Time', 'Due time', 'Contact time']) => 'time',

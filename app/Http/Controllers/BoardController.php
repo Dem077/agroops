@@ -78,10 +78,12 @@ class BoardController extends Controller
         if ($department === 'operations') {
             $rules['data.countedAt'] = 'nullable|string|max:50';
         }
-        if ($department === 'production' && $request->input('data.tables.forecast.rows') === null && $request->exists('data.tables.forecast.rows')) {
-            $input = $request->input('data');
-            $input['tables']['forecast']['rows'] = [];
-            $request->merge(['data' => $input]);
+        foreach (array_keys(BoardSchema::tables($department)) as $key) {
+            if ($request->input("data.tables.$key.rows") === null && $request->exists("data.tables.$key.rows")) {
+                $input = $request->input('data');
+                $input['tables'][$key]['rows'] = [];
+                $request->merge(['data' => $input]);
+            }
         }
         $validated = $request->validate($rules);
         $data = $this->strings($validated['data']);

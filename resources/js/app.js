@@ -63,6 +63,7 @@ function changed(form) {
     clearTimeout(state.timer);
     state.timer = setTimeout(() => save(form), 700);
     updateAttendance(form.closest('[data-department]'));
+    updateSalesForecast(form);
     status();
 }
 
@@ -110,6 +111,70 @@ function updateAttendance(section) {
     });
     Object.entries(counts).forEach(([key, value]) => { const node = section.querySelector(`[data-count="${key}"]`); if (node) node.textContent = value; });
 }
+
+function salesRows(module) {
+    return [...module.querySelectorAll('.table-scroll tbody tr')].filter(row => row.querySelector('[data-col]'));
+}
+function updateSalesForecast(form) {
+    const calendar = form.querySelector('[data-sales-forecast]');
+    if (!calendar) return;
+    const sources = [
+        { key: 'orders', date: 2, detail: 1, owner: 3, state: 4, type: 'Dispatch' },
+        { key: 'contacts', date: 5, detail: 3, owner: 4, state: 2, type: 'Follow-up' },
+    ];
+    calendar.querySelectorAll('[data-sales-day]').forEach(day => {
+        const container = day.querySelector('[data-sales-events]');
+        container.replaceChildren();
+        sources.forEach(source => {
+            const module = form.querySelector(`[data-sales-table="${source.key}"]`);
+            salesRows(module).forEach(row => {
+                const value = column => row.querySelector(`[data-col="${column}"]`)?.value || '';
+                if (value(source.date).slice(0, 10) !== day.dataset.salesDay) return;
+                const event = document.createElement('article'); event.className = 'work-event';
+                const badge = document.createElement('span'); badge.className = 'work-event-type'; badge.textContent = `${source.type} ${value(source.date).slice(11, 16)}`;
+                const customer = document.createElement('strong'); customer.textContent = value(0) || 'Customer to confirm';
+                const detail = document.createElement('span'); detail.textContent = value(source.detail) || 'Details to confirm';
+                const owner = document.createElement('span'); owner.textContent = `${value(source.owner) || 'Unassigned'} · ${value(source.state) || 'Planned'}`;
+                event.append(badge, customer, detail, owner); container.append(event);
+            });
+        });
+        if (!container.children.length) { const empty = document.createElement('p'); empty.className = 'work-day-empty'; empty.textContent = 'No sales activity planned'; container.append(empty); }
+    });
+}
+function addSalesRow(form, key, date) {
+    const module = form.querySelector(`[data-sales-table="${key}"]`);
+    const rows = salesRows(module);
+    let row = rows.find(item => [...item.querySelectorAll('[data-col]')].every(input => !input.value.trim()));
+    if (!row) {
+        if (rows.length >= 200) { states.get(form).error = 'This plan is full. Remove an unused item before adding another.'; status(); return; }
+        const index = Math.max(-1, ...rows.map(item => Number(item.querySelector('[name]')?.name.match(/\[rows\]\[(\d+)\]/)?.[1] || 0))) + 1;
+        const fragment = module.querySelector('template').content.cloneNode(true);
+        row = fragment.querySelector('tbody tr');
+        row.querySelectorAll('[name]').forEach(input => { input.name = input.name.replace('__INDEX__', String(index)); });
+        const body = module.querySelector('.table-scroll tbody');
+        body.querySelector('.table-empty-row')?.remove();
+        body.append(row);
+    }
+    if (date) row.querySelector(`[data-col="${key === 'orders' ? 2 : 5}"]`).value = `${date}T09:00`;
+    module.querySelector('[data-sales-empty]').disabled = true;
+    changed(form);
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    row.querySelector('[data-col="0"]').focus({ preventScroll: true });
+}
+document.addEventListener('click', event => {
+    const plan = event.target.closest('[data-sales-plan-day]');
+    const add = event.target.closest('[data-add-sales-row]');
+    const remove = event.target.closest('[data-remove-sales-row]');
+    if (plan) addSalesRow(plan.closest('form'), 'orders', plan.dataset.salesPlanDay);
+    if (add) addSalesRow(add.closest('form'), add.dataset.addSalesRow, add.dataset.planDate);
+    if (remove) {
+        const form = remove.closest('form');
+        const module = remove.closest('[data-sales-table]');
+        remove.closest('tr').remove();
+        module.querySelector('[data-sales-empty]').disabled = salesRows(module).length > 0;
+        changed(form);
+    }
+});
 
 document.querySelectorAll('[data-plan-day]').forEach(button => button.addEventListener('click', () => {
     const form = button.closest('form');

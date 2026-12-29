@@ -1596,3 +1596,14 @@ body:has(main[data-operations-calendar]) { --page-container-width:1200px; }
 @media(max-width:700px) { .dashboard-board .department-records { padding:16px; } .record-section-heading { flex-direction:column; gap:12px; } .record-section-heading h2 { font-size:18px; } .dashboard-board .department-records tbody { grid-template-columns:1fr; } .dashboard-board .department-records tr { padding:14px; gap:12px; } .dashboard-board .department-records input,.dashboard-board .department-records select,.dashboard-board .department-records textarea { font-size:16px; } .record-centre-toolbar { align-items:start; flex-direction:column; gap:12px; } .record-centre-toolbar label { width:100%; max-width:none; } .record-total { text-align:left; } }
 .sales-chart-scope { display:grid; gap:6px; max-width:360px; font-size:12px; color:#6a8176; margin-bottom:20px; }
 .sales-chart-scope select { padding:12px 32px 12px 14px; border:1px solid #dce7e1; border-radius:24px; background:#fff; min-height:44px; font:inherit; color:#254c3d; }
+
+.record-view-only { border-radius:20px; background:#f0f5f2; color:#668274; padding:7px 12px; font-size:12px; white-space:nowrap; }
+.record-empty-state { padding:20px; background:#fafcfb; border:1px solid #e2ebe5; border-radius:16px; }
+.record-empty-state h3 { margin:0 0 8px; font-size:16px; color:#254c3d; }
+.record-empty-state>p { color:#6a8176; font-size:13px; line-height:1.6; margin:0; max-width:680px; }
+.record-field-preview { margin:18px 0; }
+.record-field-preview>span { display:block; font-size:11px; color:#6a8176; margin-bottom:8px; }
+.record-field-preview ul { display:flex; flex-wrap:wrap; gap:7px; padding:0; margin:0; list-style:none; }
+.record-field-preview li { border:1px solid #e0e8e3; border-radius:18px; padding:6px 10px; background:#fff; font-size:11px; color:#526f60; }
+.record-empty-state .record-entry-guidance { margin-top:12px; font-size:12px; }
+@media(max-width:700px) { .record-empty-state { padding:16px; } .record-empty-state .record-add { width:100%; } .record-view-only { align-self:start; } }

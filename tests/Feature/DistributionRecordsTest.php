@@ -74,6 +74,20 @@ class DistributionRecordsTest extends TestCase
         $this->assertSame([], DepartmentBoard::first()->data['tables']['islandRequests']['rows']);
     }
 
+    public function test_empty_sections_explain_entry_fields_and_permissions_without_creating_fake_records(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'staff', 'department' => 'production']))->get('/production?date=2026-12-29')->assertOk()
+            ->assertSee('No Gaadhoo requests yet')->assertSee('No communications logged yet')->assertSee('No crop prices recorded yet')
+            ->assertSee('Each entry includes')->assertSee('Communication regarding')->assertSee('Selling price · MVR')
+            ->assertSee('The Production HOD or an administrator adds entries here.')->assertSee('View only')->assertDontSee('data-add-record', false);
+        $this->actingAs(User::factory()->create(['role' => 'hod', 'department' => 'production']))->get('/production?date=2026-12-29')->assertOk()
+            ->assertSee('+ Add request')->assertSee('+ Log communication')->assertSee('+ Add crop price')
+            ->assertSee('data-record-template', false)->assertSee('Changes save automatically.');
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/?department=operations&date=2026-12-29')->assertOk()
+            ->assertSee('No centre stock recorded yet')->assertSee('+ Add stock record');
+        $this->assertDatabaseCount('department_boards', 0);
+    }
+
     public function test_new_records_reject_invalid_centres_crops_numbers_dates_and_cross_department_writes(): void
     {
         $data = BoardSchema::empty('sales');

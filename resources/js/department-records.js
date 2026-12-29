@@ -1,6 +1,10 @@
 function refreshRecords(section) {
     const key = section.dataset.recordSection;
     const selected = section.querySelector('[data-record-filter]')?.value || '';
+    const count = section.querySelectorAll('[data-record-rows] tbody tr:not(.table-empty-row)').length;
+    section.querySelector('[data-record-empty-state]').hidden = count > 0;
+    section.querySelector('[data-record-rows]').hidden = count === 0;
+    const addHeader = section.querySelector('[data-record-add-header]'); if (addHeader) addHeader.hidden = count === 0;
     let visible = 0, total = 0;
     section.querySelectorAll('[data-record-rows] tbody tr:not(.table-empty-row)').forEach(row => {
         const field = col => row.querySelector(`[data-col="${col}"]`);
@@ -20,7 +24,7 @@ document.querySelectorAll('[data-record-section]').forEach(section => {
     section.querySelector('[data-record-filter]')?.addEventListener('change', () => refreshRecords(section));
     section.addEventListener('input', event => { if (event.target.matches('[data-col]')) refreshRecords(section); });
     section.addEventListener('change', event => { if (event.target.matches('[data-col]')) refreshRecords(section); });
-    section.querySelector('[data-add-record]')?.addEventListener('click', () => {
+    section.querySelectorAll('[data-add-record]').forEach(button => button.addEventListener('click', () => {
         const body = section.querySelector('[data-record-rows] tbody');
         const rows = [...body.querySelectorAll('tr:not(.table-empty-row)')];
         if (rows.length >= 200) return;
@@ -36,7 +40,7 @@ document.querySelectorAll('[data-record-section]').forEach(section => {
         body.querySelector('.table-empty-row')?.remove(); body.append(row); section.querySelector('[data-record-empty]').disabled = true;
         row.querySelector('[data-col]').dispatchEvent(new Event('input', {bubbles:true}));
         row.scrollIntoView({behavior:'smooth', block:'center'}); row.querySelector('[data-col]').focus({preventScroll:true});
-    });
+    }));
     section.addEventListener('click', event => {
         const button = event.target.closest('[data-remove-record]'); if (!button) return;
         button.closest('tr').remove(); const empty = section.querySelector('[data-record-empty]');

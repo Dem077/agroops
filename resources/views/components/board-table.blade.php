@@ -38,8 +38,10 @@
                             @foreach($control['options'] as $option => $text)<option value="{{ $option }}" @selected($value === (string)$option)>{{ $text }}</option>@endforeach
                         </select>
                     @endif
+                @elseif($type === 'textarea')
+                    <textarea name="{{ $fieldName }}" aria-label="{{ $fieldLabel }}" data-col="{{ $column }}" rows="3" @readonly(!$editable)>{{ $value }}</textarea>
                 @else
-                    <input @if($form) form="{{ $form }}" @endif type="{{ $type }}" name="{{ $fieldName }}" value="{{ $value }}" aria-label="{{ $fieldLabel }}" title="{{ $value ?: $header }}" data-col="{{ $column }}" @readonly(!$editable)
+                    <input @if($form) form="{{ $form }}" @endif type="{{ $type }}" name="{{ $fieldName }}" value="{{ $value }}" aria-label="{{ $fieldLabel }}" title="{{ $value ?: $header }}" data-col="{{ $column }}" @readonly(!$editable || \App\Support\BoardSchema::computedColumn($tableKey) === $column)
                         @if($type === 'number') step="any" inputmode="decimal" @if($control['min'] !== null) min="{{ $control['min'] }}" @endif @endif
                         @if($type === 'text') placeholder="{{ str_contains($header, 'name') || in_array($header, ['Owner','Assigned to','Confirmed by','Approved by','Responsible person']) ? 'Enter name' : 'Enter details' }}" @endif>
                 @endif
@@ -48,6 +50,7 @@
         @endforeach
         @if($forecast && $editable)<td class="row-action" data-label="Remove"><button type="button" data-remove-arrival aria-label="Remove harvest">×</button></td>@endif
         @if($removable && $editable)<td class="row-action" data-label="Remove"><button type="button" data-remove-sales-row aria-label="Remove {{ ['orders'=>'order','contacts'=>'follow-up','work'=>'task'][$tableKey] ?? 'entry' }}">×</button></td>@endif
+        @if($editable && in_array($tableKey, ['centreInventory','centreSales','islandRequests','coordinatorLog','islandPrices']))<td class="record-row-actions" data-label=""><button type="button" data-remove-record aria-label="Remove record">Remove</button></td>@endif
         @if($staffRemarks)
             @php $remarkId = $remarkAccounts[mb_strtolower(trim($row[0] ?? ''))] ?? ''; @endphp
             <td class="staff-remark-cell" data-label="Remark"><button type="button" class="staff-remark-button" data-staff-remark="{{ $remarkId }}" @disabled(!$remarkId) aria-label="Send remark to {{ $row[0] ?: 'selected staff' }}">Remark</button></td>

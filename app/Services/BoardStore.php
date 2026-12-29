@@ -26,7 +26,7 @@ class BoardStore
             if (! $record && $department === 'production') {
                 $previous = DepartmentBoard::where('department', 'production')->whereDate('date', '<', $date)->latest('date')->first();
                 if ($previous) {
-                    $data['tables'] = $previous->data['tables'];
+                    $data['tables'] = array_replace($data['tables'], $previous->data['tables']);
                     $data['note'] = $previous->data['note'] ?? '';
                     $data['handoverRows'] = $previous->data['handoverRows'];
                 }
@@ -34,7 +34,7 @@ class BoardStore
             if (! $record && $department === 'sales') {
                 $previous = DepartmentBoard::where('department', 'sales')->whereDate('date', '<', $date)->latest('date')->first();
                 if ($previous) {
-                    $data['tables'] = $previous->data['tables'];
+                    $data['tables'] = array_replace($data['tables'], $previous->data['tables']);
                     $data['note'] = $previous->data['note'] ?? '';
                 }
             }
@@ -42,7 +42,13 @@ class BoardStore
                 $previous = DepartmentBoard::where('department', 'operations')->whereDate('date', '<', $date)->latest('date')->first();
                 $data['note'] = $previous?->data['note'] ?? '';
                 $data['tables']['work'] = $previous?->data['tables']['work'] ?? ['rows' => []];
+                $previousData = $previous ? BoardSchema::calculateRecords($previous->data) : [];
+                $data['tables']['centreInventory']['rows'] = array_map(fn ($row) => [$row[0], $row[1], $row[2], $row[8], '', '', '', '', $row[8]], $previousData['tables']['centreInventory']['rows'] ?? []);
             }
+            if (! $record && $department === 'sales') {
+                $data['tables']['centreSales'] = ['rows' => []];
+            }
+            $data = BoardSchema::calculateRecords($data);
             if (! $record || $date >= now()->format('Y-m-d')) {
                 $excluded = StaffMember::where('department', $department)->where('on_daily_board', false)->pluck('normalized_name')->all();
                 $data['roster']['rows'] = array_values(array_filter($data['roster']['rows'], fn ($row) => ! in_array(mb_strtolower(trim($row[0] ?? '')), $excluded, true)));

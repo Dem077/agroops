@@ -8,6 +8,10 @@ class BoardSchema
 {
     public const DEPARTMENTS = ['production' => 'Production', 'operations' => 'Operations', 'sales' => 'Sales'];
 
+    public const CENTRES = ['S. Meedhoo', 'Fuvahmulah', 'L. Gan', 'N. Manadhoo', 'R. Kinolhas', 'L. Isdhoo', 'L. Kalaidhoo', 'GA. Nilandhoo', 'F. Magoodhoo'];
+
+    public const CROPS = ['Cucumber', 'Papaya', 'Watermelon', 'Coconut', 'Pumpkin', 'Banana'];
+
     public static function departments(): array
     {
         return config('warehouse.departments', self::DEPARTMENTS);
@@ -21,9 +25,14 @@ class BoardSchema
     public static function tables(string $department): array
     {
         return match ($department) {
-            'production' => ['forecast' => ['title' => 'Seven-day harvest calendar', 'headers' => ['Island / farmer', 'Crop', 'Est. kg', 'Harvest date', 'Arrival date + time', 'Confirmed by'], 'count' => 0]],
+            'production' => ['forecast' => ['title' => 'Seven-day harvest calendar', 'headers' => ['Island / farmer', 'Crop', 'Est. kg', 'Harvest date', 'Arrival date + time', 'Confirmed by'], 'count' => 0],
+                'islandRequests' => ['title' => 'L. Gaadhoo requests & utilities', 'headers' => ['Island', 'Request type', 'Description', 'Qty', 'Unit', 'Amount · MVR', 'Needed by', 'Status'], 'count' => 0, 'records' => true, 'add' => 'Add request'],
+                'coordinatorLog' => ['title' => 'Island coordinator communications', 'headers' => ['Communication date + time', 'Island', 'Name', 'Designation', 'Communication regarding', 'Description'], 'count' => 0, 'records' => true, 'add' => 'Log communication'],
+                'islandPrices' => ['title' => 'Island crop selling prices', 'headers' => ['Price date', 'Island', 'Crop', 'Unit', 'Selling price · MVR', 'Description'], 'count' => 0, 'records' => true, 'add' => 'Add crop price'],
+            ],
             'operations' => [
                 'work' => ['title' => 'Plan operations work', 'headers' => ['Task / activity', 'Category', 'Planned date + time', 'Assigned to', 'Status', 'Notes'], 'count' => 0],
+                'centreInventory' => ['title' => 'Distribution centres inventory', 'headers' => ['Distribution centre', 'Crop', 'Unit', 'Opening stock', 'Received', 'Dispatched', 'Disposed', 'Adjustment ±', 'Closing stock'], 'count' => 0, 'records' => true, 'add' => 'Add stock record'],
                 'inventory' => ['title' => 'Inventory update', 'headers' => ['Crop', 'Opening kg', 'Received kg', 'Dispatched kg', 'Disposed kg', 'Adjust ± kg', 'Closing kg'], 'count' => 4],
                 'disposal' => ['title' => 'Daily crop disposal', 'headers' => ['Crop / lot ref.', 'kg', 'Reason', 'Approved by'], 'count' => 3],
                 'cleaning' => ['title' => 'Warehouse cleaning duty', 'headers' => ['Area / task', 'Assigned to', 'Due time', 'Done / time'], 'count' => 3],
@@ -32,11 +41,35 @@ class BoardSchema
                 'payments' => ['title' => 'Farmer payment follow-up', 'headers' => ['Farmer / invoice ref.', 'Due date', 'Payment status', 'Finance confirmed by / ref.'], 'count' => 4],
             ],
             'sales' => [
+                'centreSales' => ['title' => 'Distribution centre sales', 'headers' => ['Distribution centre', 'Crop', 'Unit', 'Quantity sold', 'Unit price · MVR', 'Sales total · MVR'], 'count' => 0, 'records' => true, 'add' => 'Add centre sale'],
                 'orders' => ['title' => 'Orders & dispatches', 'headers' => ['Customer / order ref.', 'Crop / qty (kg)', 'Dispatch by', 'Owner', 'Status'], 'count' => 4],
                 'contacts' => ['title' => 'Customer follow-ups', 'headers' => ['Customer', 'Contact time', 'Outcome', 'Next action / loss reason', 'Owner', 'Due'], 'count' => 5],
             ],
             default => [],
         };
+    }
+
+    public static function recordTables(string $department): array
+    {
+        return array_filter(self::tables($department), fn ($table) => $table['records'] ?? false);
+    }
+
+    public static function computedColumn(string $table): ?int
+    {
+        return ['centreInventory' => 8, 'centreSales' => 5][$table] ?? null;
+    }
+
+    public static function calculateRecords(array $data): array
+    {
+        foreach (['centreInventory', 'centreSales'] as $key) {
+            foreach ($data['tables'][$key]['rows'] ?? [] as $index => $row) {
+                $value = $key === 'centreSales' ? (float) ($row[3] ?: 0) * (float) ($row[4] ?: 0) : (float) ($row[3] ?: 0) + (float) ($row[4] ?: 0) - (float) ($row[5] ?: 0) - (float) ($row[6] ?: 0) + (float) ($row[7] ?: 0);
+                $hasFigures = $key === 'centreSales' ? ($row[3] !== '' && $row[4] !== '') : collect(array_slice($row, 3, 5))->contains(fn ($cell) => $cell !== '');
+                $data['tables'][$key]['rows'][$index][self::computedColumn($key)] = $hasFigures ? number_format($value, 2, '.', '') : '';
+            }
+        }
+
+        return $data;
     }
 
     public static function emptyRows(int $count, int $columns): array
@@ -97,12 +130,17 @@ class BoardSchema
     public static function control(string $header, string $table): array
     {
         $options = match ($header) {
+            'Distribution centre' => self::CENTRES,
+            'Crop' => self::CROPS,
+            'Unit' => $table === 'islandRequests' ? ['kg', 'piece', 'litre', 'meal', 'kWh'] : ['kg', 'piece'],
+            'Request type' => ['Food order', 'Purchase request', 'Electricity', 'Fuel'],
+            'Communication regarding' => ['Harvest', 'Staff', 'Procurement', 'Salaries', 'Farmers', 'Market price'],
             'Category' => ['Inventory', 'Disposal', 'Cleaning', 'Logistics', 'Purchasing', 'Payments', 'Other'],
             'Att.' => ['P' => 'P', 'L' => 'L', 'S' => 'S', 'O' => 'O', 'A' => 'A'],
             'Department' => self::DEPARTMENTS,
             'Payment status' => ['Pending', 'Part paid', 'Paid'],
             'Outcome' => ['Ordered', 'Follow-up', 'No answer', 'Lost'],
-            'Status' => $table === 'purchases' ? ['Requested', 'Approved', 'Ordered', 'Received'] : ['To do', 'Doing', 'Done', 'Hold'],
+            'Status' => $table === 'islandRequests' ? ['Requested', 'Approved', 'In progress', 'Completed', 'On hold', 'Cancelled'] : ($table === 'purchases' ? ['Requested', 'Approved', 'Ordered', 'Received'] : ['To do', 'Doing', 'Done', 'Hold']),
             default => null,
         };
         if ($options !== null) {
@@ -117,13 +155,15 @@ class BoardSchema
         }
         $type = match (true) {
             ($table === 'orders' && $header === 'Dispatch by') || ($table === 'contacts' && $header === 'Due') => 'datetime-local',
-            in_array($header, ['Harvest date', 'Due date']) => 'date',
-            in_array($header, ['Arrival date + time', 'Planned date + time']) => 'datetime-local',
+            in_array($header, ['Harvest date', 'Due date', 'Price date', 'Needed by']) => 'date',
+            in_array($header, ['Arrival date + time', 'Planned date + time', 'Communication date + time']) => 'datetime-local',
             in_array($header, ['Time', 'Due time', 'Contact time']) => 'time',
+            in_array($header, ['Opening stock', 'Received', 'Dispatched', 'Disposed', 'Adjustment ±', 'Closing stock', 'Quantity sold']) || str_contains($header, '· MVR') => 'number',
+            $header === 'Description' => 'textarea',
             $header === 'Qty' || $header === 'kg' || preg_match('/\bkg$/', $header) => 'number',
             default => 'text',
         };
 
-        return ['type' => $type, 'min' => $header === 'Adjust ± kg' ? null : 0];
+        return ['type' => $type, 'min' => in_array($header, ['Adjust ± kg', 'Adjustment ±']) ? null : 0];
     }
 }

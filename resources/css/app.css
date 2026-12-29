@@ -1564,3 +1564,35 @@ body:has(main[data-operations-calendar]) { --page-container-width:1200px; }
 .sales-chart-data th,.sales-chart-data td { padding:10px; text-align:left; border-bottom:1px solid #e2eae5; }
 .sales-chart-error { color:#a03b32!important; }
 @media(max-width:700px) { .sales-analytics { padding:16px; } .sales-analytics-heading { flex-direction:column; } .sales-analytics-heading>label,.sales-analytics-heading select { width:100%; } .sales-chart-grid { grid-template-columns:1fr; } .sales-day-comparison { grid-template-columns:repeat(2,minmax(0,1fr)); } .sales-day-comparison article:last-child { grid-column:1/-1; } .sales-day-comparison article { padding:12px; } .sales-day-comparison strong { font-size:19px; } .sales-chart-card { padding:14px; } }
+
+.dashboard-board .department-records { padding:24px; background:#fff; border:1px solid #dce7e1; border-radius:22px; margin-top:20px; min-width:0; }
+.record-section-heading { display:flex; justify-content:space-between; align-items:start; gap:16px; margin-bottom:20px; }
+.record-section-heading h2 { font-size:19px; margin:0 0 8px; }
+.record-section-heading p,.record-help { font-size:12px; color:#72867a; line-height:1.6; margin:0; }
+.record-help { margin-bottom:18px; }
+.record-add { color:#fff; background:#195e48; border:0; border-radius:30px; padding:11px 18px; white-space:nowrap; font:inherit; font-size:13px; cursor:pointer; min-height:44px; }
+.record-centre-toolbar { display:flex; gap:20px; align-items:end; justify-content:space-between; margin-bottom:18px; }
+.record-centre-toolbar label { display:grid; gap:7px; font-size:12px; color:#6a8176; flex:1; max-width:360px; }
+.record-centre-toolbar select { border:1px solid #dce7e1; border-radius:24px; padding:12px 32px 12px 14px; background:#fff; width:100%; min-height:44px; }
+.record-total { display:grid; gap:6px; text-align:right; }
+.record-total span { font-size:12px; color:#6a8176; }
+.record-total strong { font-size:21px; color:#195e48; }
+.dashboard-board .department-records .table-scroll { overflow:visible; }
+.dashboard-board .department-records table { display:block; min-width:0; width:100%; }
+.dashboard-board .department-records thead { display:none; }
+.dashboard-board .department-records tbody { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.dashboard-board .department-records tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; padding:18px; border:1px solid #e0e9e3; border-radius:16px; background:#fff; }
+.dashboard-board .department-records td { display:flex; flex-direction:column; gap:6px; min-width:0; padding:0; border:0; width:auto; }
+.dashboard-board .department-records td::before { content:attr(data-label); display:block; color:#6a8176; font-size:11px; font-weight:500; }
+.dashboard-board .department-records input,.dashboard-board .department-records select,.dashboard-board .department-records textarea { min-width:0; width:100%; padding:10px; border:1px solid #dce7e1; background:#fff; border-radius:10px; box-sizing:border-box; min-height:44px; font:inherit; font-size:14px; color:#254c3d; }
+.dashboard-board .department-records textarea { resize:vertical; }
+.dashboard-board .department-records input[readonly] { background:#f5f8f6; font-weight:600; }
+.dashboard-board .department-records td[data-label="Description"],.dashboard-board .department-records .record-row-actions { grid-column:1/-1; }
+.dashboard-board .department-records .record-row-actions { align-items:end; }
+.record-row-actions button { background:none; border:0; color:#9c574e; font:inherit; font-size:12px; cursor:pointer; min-height:36px; }
+.dashboard-board .department-records .readonly-cell { padding:3px 0; font-size:14px; white-space:normal; overflow-wrap:anywhere; }
+.dashboard-board .department-records .table-empty-row { grid-column:1/-1; display:block; padding:22px; border:1px dashed #dce7e1; }
+.record-filter-empty { font-size:13px; color:#6a8176; padding:18px 0; }
+@media(max-width:700px) { .dashboard-board .department-records { padding:16px; } .record-section-heading { flex-direction:column; gap:12px; } .record-section-heading h2 { font-size:18px; } .dashboard-board .department-records tbody { grid-template-columns:1fr; } .dashboard-board .department-records tr { padding:14px; gap:12px; } .dashboard-board .department-records input,.dashboard-board .department-records select,.dashboard-board .department-records textarea { font-size:16px; } .record-centre-toolbar { align-items:start; flex-direction:column; gap:12px; } .record-centre-toolbar label { width:100%; max-width:none; } .record-total { text-align:left; } }
+.sales-chart-scope { display:grid; gap:6px; max-width:360px; font-size:12px; color:#6a8176; margin-bottom:20px; }
+.sales-chart-scope select { padding:12px 32px 12px 14px; border:1px solid #dce7e1; border-radius:24px; background:#fff; min-height:44px; font:inherit; color:#254c3d; }

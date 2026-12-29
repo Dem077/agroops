@@ -49,10 +49,10 @@ if (root) {
     }
     async function refresh() {
         request?.abort(); request = new AbortController(); root.setAttribute('aria-busy', 'true');
-        try { const url = new URL(root.dataset.analyticsUrl, location.origin); url.searchParams.set('date', root.dataset.entryDate); url.searchParams.set('sales_basis', node('sales-basis').value); const response = await fetch(url, { signal: request.signal, headers: { Accept: 'application/json' }, credentials: 'same-origin' }); if (!response.ok) throw new Error(); data = await response.json(); node('chart-error').hidden = true; render(); }
+        try { const url = new URL(root.dataset.analyticsUrl, location.origin); url.searchParams.set('date', root.dataset.entryDate); url.searchParams.set('sales_scope', node('sales-scope').value); url.searchParams.set('sales_basis', node('sales-basis').value); const response = await fetch(url, { signal: request.signal, headers: { Accept: 'application/json' }, credentials: 'same-origin' }); if (!response.ok) throw new Error(); data = await response.json(); node('chart-error').hidden = true; render(); }
         catch (error) { if (error.name !== 'AbortError') node('chart-error').hidden = false; }
         finally { root.removeAttribute('aria-busy'); }
     }
-    node('show-previous').addEventListener('change', render); node('sales-basis').addEventListener('change', refresh); node('refresh-sales-charts').addEventListener('click', refresh);
+    node('sales-scope').addEventListener('change', refresh); node('show-previous').addEventListener('change', render); node('sales-basis').addEventListener('change', refresh); node('refresh-sales-charts').addEventListener('click', refresh);
     document.addEventListener('sales:updated', refresh); new ResizeObserver(draw).observe(node('daily-chart')); render();
 }

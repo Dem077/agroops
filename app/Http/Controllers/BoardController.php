@@ -19,7 +19,7 @@ class BoardController extends Controller
 {
     public function index(Request $request, BoardStore $store, SalesAnalytics $analytics): View
     {
-        $request->validate(['date' => 'nullable|date_format:Y-m-d', 'department' => ['nullable', Rule::in(array_keys(BoardSchema::DEPARTMENTS))], 'sales_basis' => ['nullable', Rule::in(['board', 'previous'])]]);
+        $request->validate(['date' => 'nullable|date_format:Y-m-d', 'department' => ['nullable', Rule::in(array_keys(BoardSchema::DEPARTMENTS))], 'sales_basis' => ['nullable', Rule::in(['board', 'previous'])], 'sales_scope' => ['nullable', Rule::in(['main', 'all-centres', ...BoardSchema::CENTRES])]]);
         $date = $request->query('date') ?: now()->format('Y-m-d');
 
         $selectedDepartment = $request->routeIs('production') ? 'production' : ($request->query('department') ?: 'production');
@@ -35,14 +35,14 @@ class BoardController extends Controller
             }
         }
 
-        return view('board', ['salesAnalytics' => $selectedDepartment === 'sales' ? $analytics->forDate($date, $request->query('sales_basis') === 'previous') : null, 'productionGroup' => $request->user()->conversations()->where('system_key', Conversation::DEPARTMENT_GROUP)->first(), 'remarkRecipients' => $remarkRecipients, 'remarkAccounts' => $remarkAccounts, 'selectedDepartment' => $selectedDepartment, 'productionPage' => $selectedDepartment === 'production', 'date' => $date, ...$store->view($date)]);
+        return view('board', ['salesAnalytics' => $selectedDepartment === 'sales' ? $analytics->forDate($date, $request->query('sales_basis') === 'previous', $request->query('sales_scope') ?: 'main') : null, 'productionGroup' => $request->user()->conversations()->where('system_key', Conversation::DEPARTMENT_GROUP)->first(), 'remarkRecipients' => $remarkRecipients, 'remarkAccounts' => $remarkAccounts, 'selectedDepartment' => $selectedDepartment, 'productionPage' => $selectedDepartment === 'production', 'date' => $date, ...$store->view($date)]);
     }
 
     public function analytics(Request $request, SalesAnalytics $analytics): JsonResponse
     {
-        $data = $request->validate(['date' => 'required|date_format:Y-m-d', 'sales_basis' => ['nullable', Rule::in(['board', 'previous'])]]);
+        $data = $request->validate(['date' => 'required|date_format:Y-m-d', 'sales_basis' => ['nullable', Rule::in(['board', 'previous'])], 'sales_scope' => ['nullable', Rule::in(['main', 'all-centres', ...BoardSchema::CENTRES])]]);
 
-        return response()->json($analytics->forDate($data['date'], ($data['sales_basis'] ?? 'board') === 'previous'))->header('Cache-Control', 'private, no-store');
+        return response()->json($analytics->forDate($data['date'], ($data['sales_basis'] ?? 'board') === 'previous', $data['sales_scope'] ?? 'main'))->header('Cache-Control', 'private, no-store');
     }
 
     public function update(Request $request, string $date, string $department, BoardStore $store): JsonResponse|RedirectResponse
@@ -56,9 +56,18 @@ class BoardController extends Controller
         if ($department === 'operations') {
             $keys[] = 'countedAt';
         }
-        if ($department === 'operations' && is_array($request->input('data.tables')) && ! $request->exists('data.tables.work')) {
+        if (is_array($request->input('data.tables'))) {
             $input = $request->input('data');
-            $input['tables']['work'] = $store->view($date)['sections']['operations']['data']['tables']['work'];
+            $currentTables = $store->view($date)['sections'][$department]['data']['tables'];
+            $optionalTables = array_keys(BoardSchema::recordTables($department));
+            if ($department === 'operations') {
+                $optionalTables[] = 'work';
+            }
+            foreach ($optionalTables as $key) {
+                if (! array_key_exists($key, $input['tables'])) {
+                    $input['tables'][$key] = $currentTables[$key];
+                }
+            }
             $request->merge(['data' => $input]);
         }
         $rules = [
@@ -95,8 +104,23 @@ class BoardController extends Controller
                 $request->merge(['data' => $input]);
             }
         }
+        foreach (BoardSchema::recordTables($department) as $key => $table) {
+            foreach ($table['headers'] as $column => $header) {
+                $control = BoardSchema::control($header, $key);
+                $field = "data.tables.$key.rows.*.$column";
+                if ($control['type'] === 'number') {
+                    $rules[$field] = ['nullable', 'numeric', 'between:'.($control['min'] === null ? '-1000000000' : '0').',1000000000'];
+                } elseif ($control['type'] === 'date') {
+                    $rules[$field] = 'nullable|date_format:Y-m-d';
+                } elseif ($control['type'] === 'datetime-local') {
+                    $rules[$field] = 'nullable|date_format:Y-m-d\TH:i';
+                } elseif ($control['type'] === 'select') {
+                    $rules[$field] = ['nullable', Rule::in(array_keys($control['options']))];
+                }
+            }
+        }
         $validated = $request->validate($rules);
-        $data = $this->strings($validated['data']);
+        $data = BoardSchema::calculateRecords($this->strings($validated['data']));
         if (! array_key_exists('note', $data)) {
             $data['note'] = $store->view($date)['sections'][$department]['data']['note'] ?? '';
         }

@@ -1,3 +1,4 @@
+import './department-records';
 import './sales-charts';
 const forms = [...document.querySelectorAll('form[data-autosave]')];
 const states = new Map(forms.map(form => [form, { dirty: false, revision: 0, timer: null, promise: null, error: '', blocked: false }]));
@@ -71,10 +72,10 @@ function changed(form) {
 }
 
 document.addEventListener('input', event => {
-    if (event.target.form?.matches('[data-autosave]')) changed(event.target.form);
+    if (event.target.name && event.target.form?.matches('[data-autosave]')) changed(event.target.form);
 });
 document.addEventListener('change', event => {
-    if (event.target.form?.matches('[data-autosave]')) changed(event.target.form);
+    if (event.target.name && event.target.form?.matches('[data-autosave]')) changed(event.target.form);
     const forecast = event.target.closest('[data-forecast]');
     if (forecast) {
         updateForecast(forecast);

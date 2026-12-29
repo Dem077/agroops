@@ -3,11 +3,12 @@
 namespace App\Services;
 
 use App\Models\DepartmentBoard;
+use App\Support\BoardSchema;
 use Carbon\CarbonImmutable;
 
 class SalesAnalytics
 {
-    public function forDate(string $entryDate, bool $previousDayEntries = false): array
+    public function forDate(string $entryDate, bool $previousDayEntries = false, string $scope = 'main'): array
     {
         $offset = $previousDayEntries ? 1 : 0;
         $asOf = CarbonImmutable::parse($entryDate)->subDays($offset);
@@ -22,6 +23,21 @@ class SalesAnalytics
         foreach ($records as $record) {
             $date = CarbonImmutable::parse($record->date->format('Y-m-d'))->subDays($offset);
             $raw = $record->data['metrics'][0] ?? '';
+            if ($scope !== 'main') {
+                $total = 0;
+                $hasSales = false;
+                foreach ($record->data['tables']['centreSales']['rows'] ?? [] as $row) {
+                    if (! in_array($row[0] ?? '', BoardSchema::CENTRES, true) || ($scope !== 'all-centres' && ($row[0] ?? '') !== $scope) || ! in_array($row[1] ?? '', BoardSchema::CROPS, true)) {
+                        continue;
+                    }
+                    if (! is_numeric($row[3] ?? '') || ! is_numeric($row[4] ?? '') || (float) $row[3] < 0 || (float) $row[4] < 0) {
+                        continue;
+                    }
+                    $hasSales = true;
+                    $total += (int) round((float) $row[3] * (float) $row[4] * 100);
+                }
+                $raw = $hasSales ? number_format($total / 100, 2, '.', '') : '';
+            }
             $cents = $this->cents($raw);
             if ($cents === null) {
                 if (trim((string) $raw) !== '') {
@@ -47,6 +63,7 @@ class SalesAnalytics
         $previousTotal = array_sum(array_filter($previousComparable, fn ($value) => $value !== null));
 
         return [
+            'scope' => $scope,
             'basis' => $previousDayEntries ? 'previous' : 'board',
             'entryDate' => $entryDate, 'asOf' => $asOf->format('Y-m-d'),
             'currentLabel' => $currentMonth->format('F Y'), 'previousLabel' => $previousMonth->format('F Y'),

@@ -1,6 +1,6 @@
 # DevOps handover — Laravel + PostgreSQL
 
-Deploy branch `laravel-conversion`. Earlier `main` and `backup/vercel` versions used Appwrite; this branch replaces that runtime with Laravel and PostgreSQL.
+Deploy branch `main` from `https://github.com/shiyanax/agroops.git`. This is the Laravel/PostgreSQL application. Earlier Appwrite code remains in Git history for reference.
 
 ## Runtime and architecture
 
@@ -16,11 +16,11 @@ Notifications currently use synchronous database delivery; no mail/SMS/push serv
 
 ## Configure the server
 
-Clone the repository and select the Laravel branch:
+Clone the application repository:
 
 ```bash
-git clone --branch laravel-conversion https://github.com/shiyanax/agrowarehouse.git
-cd agrowarehouse
+git clone --branch main https://github.com/shiyanax/agroops.git
+cd agroops
 cp .env.production.example .env
 chmod 600 .env
 ```
@@ -74,14 +74,14 @@ php artisan view:cache
 
 Run `key:generate` only on the first installation when no key exists. Run database migrations against the intended dedicated PostgreSQL database. Bootstrap provisioning skips existing accounts and does not reset their passwords.
 
-Point the host's PHP-FPM/Nginx or Apache virtual host at `/path/to/agrowarehouse/public`. Give the web process write access to `storage` and `bootstrap/cache`. Serve HTTPS through your standard certificate and renewal process. Route Laravel requests through `public/index.php` and allow static `public/build` assets.
+Point the host's PHP-FPM/Nginx or Apache virtual host at `/path/to/agroops/public`. Give the web process write access to `storage` and `bootstrap/cache`. Serve HTTPS through your standard certificate and renewal process. Route Laravel requests through `public/index.php` and allow static `public/build` assets.
 
 Set PHP `upload_max_filesize=10M`, `post_max_size=64M`, and `max_input_vars=10000`. Align reverse-proxy request limits with the attachment limits. Do not expose `storage/app/private` through a static file alias or `storage:link`; downloads must pass Laravel authentication and conversation membership checks.
 
 For the scheduler, install one cron entry for the application owner:
 
 ```cron
-* * * * * cd /path/to/agrowarehouse && php artisan schedule:run >> /dev/null 2>&1
+* * * * * cd /path/to/agroops && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 Use the installed PHP binary's absolute path if needed. Do not also run `schedule:work` for the same deployment.

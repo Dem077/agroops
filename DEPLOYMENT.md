@@ -12,7 +12,7 @@ Deploy branch `laravel-conversion`. Earlier `main` and `backup/vercel` versions 
 - PostgreSQL stores users, sessions, cache, profiles, staff contacts, versioned boards, comments, messages, and notifications.
 - A Laravel scheduler runs archiving when enabled. No Appwrite account, browser API key, Vercel account, or external queue is required for normal operation.
 
-Notifications currently use synchronous database delivery; no mail/SMS/push service is configured. Chat polling uses authenticated same-origin requests.
+Notifications currently use synchronous database delivery; no mail/SMS/push service is configured. Messaging uses authenticated Reverb WebSockets, with polling as a fallback.
 
 ## Configure the server
 
@@ -21,7 +21,7 @@ Clone the repository and select the Laravel branch:
 ```bash
 git clone --branch laravel-conversion https://github.com/shiyanax/agrowarehouse.git
 cd agrowarehouse
-cp .env.example .env
+cp .env.production.example .env
 chmod 600 .env
 ```
 
@@ -215,3 +215,33 @@ location /app/ {
 ```
 
 Do not expose Reverb's server publishing API (`/apps/`) publicly. For a conventional PHP deployment, supervise `php artisan reverb:start --host=127.0.0.1 --port=8084` alongside the web app. Recreate containers or refresh the config cache/restart Reverb after environment changes. The client receives its public connection settings at runtime, so changing the public hostname does not require rebuilding JavaScript. The chat sidebar displays **Live** after its authenticated socket subscription succeeds.
+
+
+## PWA rollout for iPhone and Android
+
+The repository is ready for deployment as a browser-installed app. No App Store or Play Store submission is required. DevOps supplies the real domain, TLS certificates, private environment values and persistent hosting; no public deployment is performed by local development.
+
+1. Use `.env.production.example` as the production template. Replace `warehouse.company.example` everywhere with the staff hostname. Generate and retain a stable `APP_KEY`; set private database, bootstrap and Reverb credentials. Keep `APP_DEBUG=false` and `SESSION_SECURE_COOKIE=true`.
+2. Put the loopback-bound application behind HTTPS. `docker/nginx.conf.example` is a host-Nginx example for Laravel and WSS on one hostname. Edit certificate paths and hostname, validate with `nginx -t`, then apply through your normal release process. Firewall the database and Reverb publishing API from the public internet.
+3. Set `TRUSTED_PROXIES` to only the reverse proxy addresses or CIDRs as seen by Laravel. For host Nginx proxying into Docker this is often the Compose network gateway, not `127.0.0.1`. Obtain the actual address from the deployed network; do not use `*`. For a direct non-proxied PHP host, leave it empty. This preserves the correct HTTPS request scheme for session cookies and generated links.
+4. Build with `npm ci && npm run build` (or use the supplied Docker build). Publish `public/build/` atomically with the application, including **`pwa-version.js`**. This generated file identifies the CSS/JS build; the service worker checks it without an HTTP cache. Never deploy just the PHP changes while omitting the asset build. Keep the previous release available for rollback.
+5. Run `docker compose up -d --build app reverb scheduler` and verify `/up`, `/login`, `/manifest.webmanifest`, `/sw.js` and `/build/pwa-version.js` on the HTTPS hostname. The manifest must be JSON, both scripts JavaScript, and all must return HTTP 200 rather than a login page or SPA fallback. Serve `sw.js`, `pwa-version.js` and the manifest with `Cache-Control: no-cache, must-revalidate`. Apache rules are included in `public/.htaccess`; reproduce them on conventional Nginx/PHP hosting. Do not let an upstream CDN override these rules.
+6. Share the HTTPS link with staff. **Install AgroNAT** appears on login and in the avatar menu. A dismissible mobile banner leads to the guide. Android uses the browser install prompt when available; iPhone/iPad instructions guide staff through Safari → Share → Add to Home Screen. Installed standalone apps hide installation prompts. No automatic installation or permission grant occurs.
+7. Test installation on real iPhone and Android devices. Confirm the icon, standalone launch, safe-area/bottom navigation, login, device keyboard, table-to-card layouts, light/dark preference, realtime messages and two-device microphone/calling permissions. Returning users may need to sign in after installing, depending on browser/session handling.
+
+### Updates and offline behaviour
+
+Each production asset build generates a different worker build version when the assets change. An installed client checks for updates on navigation, returning to the app and reconnection. A waiting update offers **Refresh app** and **Update later**. Refresh first saves board changes and refuses to proceed during a call or while a non-autosaved message/form has edits. It does not silently reload a staff member’s work. Other open tabs are not force-reloaded.
+
+Only public static files and hashed CSS/JS are cached. Private boards, staff contacts, authenticated API responses, chat messages, avatars and attachments are never cached by the worker. A disconnected navigation shows a public offline page. Offline editing/sync and background push notifications are not included. Calls require the app to remain open; production cross-network calls also need tested STUN/TURN configuration.
+
+Before release run:
+
+```bash
+php artisan test --compact
+npm run build
+npm run test:pwa
+vendor/bin/pint --dirty --format agent
+```
+
+Check the deployed script headers, install on both phone platforms, release a second asset build and confirm **Refresh app** appears. Enter an unsent message and confirm refresh is blocked; finish/discard it normally, then refresh and confirm the new build loads. Confirm offline fallback contains no staff information. Back up PostgreSQL, private storage and the stable application key before migrations or releases.

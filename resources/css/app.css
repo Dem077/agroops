@@ -1713,3 +1713,36 @@ html[data-theme=dark] .sales-point.current { fill:#91d8ad; stroke:#14221b; }
 html[data-theme=dark] .sales-point.previous { stroke:#14221b; }
 html[data-theme=dark] .sales-line.previous { stroke:#a6bbad; }
 html[data-theme=dark] .sales-point.previous { fill:#a6bbad; }
+
+.pwa-install-banner { position:relative; display:flex; align-items:center; gap:12px; max-width:var(--page-container-width,1200px); margin:14px auto; padding:14px 18px; border:1px solid var(--theme-border,#dce7e1); border-radius:18px; background:var(--theme-soft,#f5f9f6); color:var(--theme-text,#254c3d); }
+.pwa-install-banner img,.pwa-app-identity img { border-radius:12px; flex:none; }
+.pwa-install-banner>div { display:grid; gap:5px; flex:1; }
+.pwa-install-banner strong { font-size:13px; }
+.pwa-install-banner span { font-size:12px; color:var(--theme-muted,#6a8176); }
+.pwa-action { background:#195e48; color:#fff; border:0; border-radius:24px; min-height:44px; padding:11px 18px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+.pwa-dismiss { display:grid; place-items:center; width:40px; height:40px; padding:0; background:transparent; border:0; color:var(--theme-muted,#6a8176); font-size:25px; cursor:pointer; flex:none; }
+.pwa-install-dialog { width:min(520px,calc(100% - 24px)); max-height:calc(100dvh - 36px); overflow:auto; padding:24px; border:1px solid var(--theme-border,#dce7e1); border-radius:24px; background:var(--theme-surface,#fff); color:var(--theme-text,#254c3d); }
+.pwa-install-dialog::backdrop { background:#06150eb3; }
+.pwa-install-dialog>header { display:flex; justify-content:space-between; gap:12px; align-items:start; margin-bottom:22px; }
+.pwa-app-identity { display:flex; align-items:center; gap:12px; }
+.pwa-app-identity h2 { margin:0 0 5px; font-size:21px; }
+.pwa-app-identity p { margin:0; color:var(--theme-muted,#6a8176); font-size:12px; }
+.pwa-device-tabs { display:flex; padding:4px; border:1px solid var(--theme-border,#dce7e1); border-radius:24px; gap:4px; background:var(--theme-soft,#f5f9f6); }
+.pwa-device-tabs button { flex:1; padding:10px 6px; min-height:42px; border:0; border-radius:20px; background:transparent; color:var(--theme-muted,#6a8176); font:inherit; font-size:12px; }
+.pwa-device-tabs [aria-pressed=true] { background:#195e48; color:white; }
+.pwa-install-dialog h3 { font-size:16px; margin:24px 0 14px; }
+.pwa-install-dialog ol { padding:0; margin:0; list-style:none; counter-reset:install-step; display:grid; gap:16px; }
+.pwa-install-dialog li { position:relative; padding-left:36px; font-size:14px; line-height:1.65; color:var(--theme-muted,#6a8176); }
+.pwa-install-dialog li::before { counter-increment:install-step; content:counter(install-step); position:absolute; left:0; top:0; width:25px; height:25px; display:grid; place-items:center; border-radius:50%; background:var(--theme-soft,#edf5ef); color:var(--theme-accent,#195e48); font-size:12px; font-weight:600; }
+.pwa-install-dialog li strong { color:var(--theme-text,#254c3d); }
+.pwa-share-icon { display:inline; width:20px; height:20px; vertical-align:middle; }
+.pwa-native-install { width:100%; margin-top:24px; }
+.pwa-footnote { font-size:12px; line-height:1.6; color:var(--theme-muted,#6a8176); margin:24px 0 0; padding-top:18px; border-top:1px solid var(--theme-border,#dce7e1); }
+.pwa-status { color:var(--theme-text,#254c3d); font-size:13px; padding:12px; border-radius:12px; background:var(--theme-soft,#f5f9f6); line-height:1.6; }
+.pwa-login-install { width:100%; padding:12px; min-height:44px; margin-top:12px; background:transparent; border:1px solid var(--theme-border,#dce7e1); border-radius:24px; color:var(--theme-accent,#195e48); font:inherit; font-size:13px; }
+.pwa-update-banner { position:fixed; z-index:100; left:50%; bottom:24px; transform:translateX(-50%); width:min(580px,calc(100% - 24px)); padding:16px; display:flex; align-items:center; gap:12px; border:1px solid var(--theme-border,#dce7e1); border-radius:18px; background:var(--theme-surface,#fff); color:var(--theme-text,#254c3d); box-shadow:0 6px 30px #06150e24; }
+.pwa-update-banner>div { flex:1; }
+.pwa-update-banner strong { font-size:13px; }
+.pwa-update-banner p { margin:5px 0 0; font-size:12px; line-height:1.5; color:var(--theme-muted,#6a8176); }
+@media(max-width:700px) { .pwa-install-banner { margin:12px; padding:12px; gap:8px; flex-wrap:wrap; } .pwa-install-banner>div { min-width:160px; } .pwa-install-banner .pwa-action { margin-left:52px; } .pwa-install-banner .pwa-dismiss { position:absolute; right:8px; top:8px; } .pwa-install-banner>div { padding-right:28px; } .pwa-install-dialog { padding:20px; } .pwa-update-banner { bottom:calc(90px + env(safe-area-inset-bottom,0px)); flex-wrap:wrap; } .pwa-update-banner .pwa-action { width:100%; order:3; } }
+@media(display-mode:standalone) { [data-pwa-entry],.pwa-install-banner { display:none!important; } .app-nav { padding-top:max(12px,env(safe-area-inset-top,0px)); } }

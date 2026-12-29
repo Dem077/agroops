@@ -16,6 +16,7 @@
             <button class="primary-button" type="submit">Sign in</button>
         </form>
         <p class="registration-link">New staff member? <a href="{{ route('register') }}">Create your profile</a></p>
+        <button type="button" class="pwa-login-install" data-pwa-open data-pwa-entry hidden>Install AgroNAT on this device</button>
         <p class="login-foot">Agro National · Company workspace</p>
     </section>
 </main>

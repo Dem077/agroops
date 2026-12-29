@@ -1,7 +1,11 @@
-const CACHE = 'agronat-public-v1';
+importScripts('/build/pwa-version.js');
+const CACHE = `agronat-public-${self.AGRO_BUILD_VERSION}`;
 const PUBLIC_FILES = ['/offline.html', '/agro-logo.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable.png'];
-self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PUBLIC_FILES))); self.skipWaiting(); });
-self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('agronat-public-') && key !== CACHE).map(key => caches.delete(key))))); self.clients.claim(); });
+self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PUBLIC_FILES))); });
+self.addEventListener('message', event => { if (event.data?.type === 'ACTIVATE_UPDATE') event.waitUntil(self.skipWaiting()); });
+self.addEventListener('activate', event => {
+    event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('agronat-public-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
 self.addEventListener('fetch', event => {
     const url = new URL(event.request.url);
     if (url.origin !== location.origin || event.request.method !== 'GET') return;

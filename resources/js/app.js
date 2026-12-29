@@ -1,3 +1,4 @@
+import './pwa';
 import './appearance';
 import './department-records';
 import './sales-charts';
@@ -98,6 +99,18 @@ document.addEventListener('submit', async event => {
         event.preventDefault();
         if (await flushAll()) { form.dataset.readyToNavigate = 'true'; form.requestSubmit(); }
     } else if (form.matches('[data-autosave]')) { event.preventDefault(); await save(form); }
+});
+document.addEventListener('agronat:before-update', event => {
+    if (document.querySelector('[data-call-dialog][open]')) event.preventDefault();
+    const drafts = [...document.querySelectorAll('form:not([data-autosave])')].some(form => form.method.toLowerCase() !== 'get' && [...form.elements].some(field => {
+        if (!field.name || field.type === 'hidden' || field.disabled || field.readOnly) return false;
+        if (field.type === 'file') return field.files.length > 0;
+        if (field.type === 'checkbox' || field.type === 'radio') return field.checked !== field.defaultChecked;
+        if (field.tagName === 'SELECT') return [...field.options].some(option => option.selected !== option.defaultSelected && !(field.selectedIndex === 0 && ![...field.options].some(item => item.defaultSelected)));
+        return typeof field.defaultValue === 'string' && field.value !== field.defaultValue;
+    }));
+    if (drafts) event.preventDefault();
+    event.detail.waitUntil(flushAll());
 });
 window.addEventListener('beforeunload', event => {
     if ([...states.values()].some(state => state.dirty || state.promise)) { event.preventDefault(); event.returnValue = ''; }
@@ -398,14 +411,6 @@ if (shell) {
     mobileLayout.addEventListener('change', () => { if (mobileLayout.matches) { tvMode = false; setTv(); } });
     setTv();
 }
-
-// The worker caches only public static assets, never private boards or API responses.
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('/sw.js').catch(() => {});
-let installPrompt;
-const installButton = document.querySelector('[data-install]');
-window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt = event; if (installButton) installButton.hidden = false; });
-installButton?.addEventListener('click', async () => { if (installPrompt) { await installPrompt.prompt(); installPrompt = null; installButton.hidden = true; } });
-
 
 async function refreshNotifications() {
     if (document.hidden || !document.querySelector('[data-unread-count]')) return;

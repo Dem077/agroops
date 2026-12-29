@@ -11,9 +11,9 @@ A Laravel 13 application with PostgreSQL, Blade views, and a small Vite JavaScri
 - Individual profiles, profile photos, account requests, Admin approval, department assignment, and personal password changes.
 - Department comments from Admin/HODs with unread in-app notifications.
 - Private direct messages, group chats, and protected image/document uploads. Only conversation participants can access messages and attachments.
-- Seven-day arrivals schedule, attendance letters P/L/S/O/A, operations and sales modules, handovers, autosaving, and optimistic locking to prevent stale overwrites.
+- Separate seven-day Production, Sales and Operations forecasts, staff schedules, island requests/communications/prices, distribution centre inventory and sales, monthly sales charts, autosaving and optimistic locking.
 - Phone-friendly cards, touch controls, bottom navigation, and an installable mobile web app (PWA). Private pages and files are not cached offline.
-- Equal department columns and a fitted TV view (`?tv=1`).
+- Desktop tables and mobile cards, light/dark mode, and staff installation guides for iPhone/iPad and Android.
 
 ## Local setup
 
@@ -95,4 +95,4 @@ php artisan warehouse:archive --days=21 --dry-run
 
 ## Current limits
 
-Messages refresh every five seconds while the conversation is visible; the notification badge refreshes every 30 seconds. These are in-app notifications, not device push notifications. Uploads are limited to five files per message and 10 MB per file. Use HTTPS for installation and secure sessions on staff devices. The PWA provides a static offline notice; editing and viewing live private data need a connection.
+Messages update through authenticated Reverb WebSockets, with polling as a fallback; the notification badge refreshes every 30 seconds. These are in-app notifications, not device push notifications. Uploads are limited to five files per message and 10 MB per file. Use HTTPS for installation and secure sessions on staff devices. The PWA provides a static offline notice; editing and viewing live private data need a connection.

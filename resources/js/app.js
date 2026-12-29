@@ -187,7 +187,7 @@ function addSalesRow(form, key, date, trigger = null) {
         row = fragment.querySelector('tbody tr');
         row.querySelectorAll('[name]').forEach(input => { input.name = input.name.replace('__INDEX__', String(index)); });
         const body = module.querySelector('.table-scroll tbody');
-        body.querySelector('.table-empty-row')?.remove();
+        body.querySelectorAll('.table-empty-row').forEach(row => row.remove());
         body.append(row);
     }
     if (date) row.querySelector(`[data-col="${key === 'contacts' ? 5 : 2}"]`).value = `${date}T09:00`;

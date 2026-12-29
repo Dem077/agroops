@@ -1,13 +1,7 @@
 function refreshRecords(section) {
     const key = section.dataset.recordSection;
     const selected = section.querySelector('[data-record-filter]')?.value || '';
-    const count = section.querySelectorAll('[data-record-rows] tbody tr:not(.table-empty-row)').length;
     const body = section.querySelector('[data-record-rows] tbody');
-    if (count === 0 && !body.querySelector('.table-empty-row')) {
-        const row = body.insertRow(); row.className = 'table-empty-row'; const cell = row.insertCell();
-        cell.colSpan = section.querySelectorAll('[data-record-rows] thead th').length;
-        const message = document.createElement('div'); message.className = 'table-empty-message'; message.textContent = section.dataset.recordEmptyLabel; cell.append(message);
-    }
     let visible = 0, total = 0;
     section.querySelectorAll('[data-record-rows] tbody tr:not(.table-empty-row)').forEach(row => {
         const field = col => row.querySelector(`[data-col="${col}"]`);
@@ -18,6 +12,18 @@ function refreshRecords(section) {
         row.hidden = Boolean(selected && value(0) !== selected);
         if (!row.hidden) { visible++; if (key === 'centreSales' && has(5)) total += Number(value(5)); }
     });
+    if (visible === 0 && !body.querySelector('.table-empty-row')) {
+        const headers = [...section.querySelectorAll('[data-record-rows] thead th')];
+        for (let index = 0; index < 3; index++) {
+            const row = body.insertRow(); row.className = 'table-empty-row table-placeholder-row'; row.setAttribute('aria-label', section.dataset.recordEmptyLabel);
+            headers.forEach(header => {
+                const cell = row.insertCell(); cell.dataset.label = header.textContent.trim();
+                const dash = document.createElement('span'); dash.className = 'readonly-cell cell-empty'; dash.textContent = '—'; dash.setAttribute('aria-label', 'Not entered'); cell.append(dash);
+            });
+        }
+    } else if (visible > 0) {
+        body.querySelectorAll('.table-empty-row').forEach(row => row.remove());
+    }
     const display = section.querySelector('[data-record-total]');
     if (display) display.textContent = key === 'centreSales' ? `MVR ${total.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}` : String(visible);
     const empty = section.querySelector('[data-record-filter-empty]'); if (empty) empty.hidden = !selected || visible > 0;
@@ -40,7 +46,7 @@ document.querySelectorAll('[data-record-section]').forEach(section => {
         if (key === 'islandPrices') set(0, section.dataset.recordDate);
         if (key === 'coordinatorLog') { const now = new Date(); set(0, `${section.dataset.recordDate}T${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`); }
         if (key === 'centreSales' || key === 'centreInventory') set(0, section.querySelector('[data-record-filter]').value);
-        body.querySelector('.table-empty-row')?.remove(); body.append(row); section.querySelector('[data-record-empty]').disabled = true;
+        body.querySelectorAll('.table-empty-row').forEach(row => row.remove()); body.append(row); section.querySelector('[data-record-empty]').disabled = true;
         row.querySelector('[data-col]').dispatchEvent(new Event('input', {bubbles:true}));
         row.scrollIntoView({behavior:'smooth', block:'center'}); row.querySelector('[data-col]').focus({preventScroll:true});
     }));

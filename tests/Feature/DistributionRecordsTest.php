@@ -88,6 +88,22 @@ class DistributionRecordsTest extends TestCase
         $this->assertDatabaseCount('department_boards', 0);
     }
 
+    public function test_empty_table_grid_contains_only_display_placeholders_and_not_saved_inputs(): void
+    {
+        $response = $this->actingAs(User::factory()->create(['role' => 'hod', 'department' => 'production']))->get('/production?date=2026-12-29')->assertOk();
+        $document = new \DOMDocument;
+        @$document->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($document);
+        $rows = $xpath->query('//*[@data-record-section="islandRequests"]//*[@data-record-rows]//tr[contains(@class,"table-placeholder-row")]');
+        $this->assertCount(3, $rows);
+        foreach ($rows as $row) {
+            $this->assertCount(9, $xpath->query('./td', $row));
+            $this->assertCount(0, $xpath->query('.//input|.//select|.//textarea|.//button', $row));
+            $this->assertCount(9, $xpath->query('.//span[text()="—"]', $row));
+        }
+        $this->assertDatabaseCount('department_boards', 0);
+    }
+
     public function test_new_records_reject_invalid_centres_crops_numbers_dates_and_cross_department_writes(): void
     {
         $data = BoardSchema::empty('sales');

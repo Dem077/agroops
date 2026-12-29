@@ -1624,3 +1624,19 @@ body:has(main[data-operations-calendar]) { --page-container-width:1200px; }
 }
 .dashboard-board .department-records .request-status { display:inline-block; width:auto; padding:5px 10px; border-radius:16px; background:#edf5ef; color:#2c694f; font-size:12px; font-weight:600; }
 @media(max-width:700px) { .dashboard-board .department-records .table-empty-row { padding:16px; } .dashboard-board .department-records .table-empty-row td::before { display:none; } .dashboard-board .department-records .table-empty-message { padding:0; font-size:13px; text-align:left; } }
+
+/* Empty rows retain the table grid without becoming editable records. */
+.dashboard-board .table-placeholder-row td { border-bottom:1px solid #e6ede8; border-right:1px solid #edf1ee; text-align:left; }
+.dashboard-board .table-placeholder-row td:last-child { border-right:0; }
+.dashboard-board .table-placeholder-row .cell-empty { color:#9badA2; font-weight:400; }
+@media(min-width:701px) {
+ .dashboard-board .department-records .table-placeholder-row td { padding:14px 12px; text-align:left; border-right:1px solid #edf1ee; }
+ .dashboard-board .department-records .table-placeholder-row td:last-child { border-right:0; }
+}
+@media(max-width:700px) {
+ .dashboard-board .table-placeholder-row~.table-placeholder-row { display:none!important; }
+ .dashboard-board .department-records .table-placeholder-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; border:1px solid #e0e9e3; border-radius:16px; padding:14px; }
+ .dashboard-board .department-records .table-placeholder-row td { grid-column:auto; border:0; padding:0; text-align:left; }
+ .dashboard-board .department-records .table-placeholder-row td::before { display:block; content:attr(data-label); }
+ .dashboard-board .department-records .table-placeholder-row td[data-label="Description"] { grid-column:1/-1; }
+}

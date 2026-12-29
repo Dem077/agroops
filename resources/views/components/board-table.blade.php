@@ -57,7 +57,17 @@
         @endif
         </tr>
     @empty
-        <tr class="table-empty-row"><td colspan="{{ count($headers) + ($recordTable && $editable ? 1 : 0) }}"><div class="table-empty-message">{{ $emptyMessage }}</div></td></tr>
+        @php
+            $placeholderHeaders = array_filter($headers, fn($column) => !$forecast || $column !== 4, ARRAY_FILTER_USE_KEY);
+            if (($forecast || $removable) && $editable) $placeholderHeaders[] = 'Remove';
+            if ($recordTable && $editable) $placeholderHeaders[] = 'Action';
+            if ($staffRemarks) $placeholderHeaders[] = 'Remark';
+        @endphp
+        @for($placeholder = 0; $placeholder < 3; $placeholder++)
+            <tr class="table-empty-row table-placeholder-row" aria-label="{{ $emptyMessage }}">
+                @foreach($placeholderHeaders as $header)<td data-label="{{ $header }}"><span class="readonly-cell cell-empty" aria-label="Not entered">—</span></td>@endforeach
+            </tr>
+        @endfor
     @endforelse
     </tbody>
 </table>

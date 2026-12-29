@@ -22,9 +22,15 @@ if (root) {
             const amount = document.createElement('strong'); amount.textContent = money(value); heading.append(caption, amount);
             const track = document.createElement('div'); track.className = 'month-bar-track'; const bar = document.createElement('i'); bar.className = kind; bar.style.width = `${value / maximum * 100}%`; track.append(bar); row.append(heading, track); comparison.append(row);
         });
-        const table = document.createElement('table'); const head = table.createTHead().insertRow();
+        const table = document.createElement('table'); table.className = 'sales-figures-table'; const head = table.createTHead().insertRow();
         ['Day of month', data.currentLabel, data.previousLabel].forEach(label => { const th = document.createElement('th'); th.textContent = label; head.append(th); });
-        const body = table.createTBody(); data.current.forEach((value, index) => { const row = body.insertRow(); [index + 1, money(value), money(data.previous[index])].forEach(text => { row.insertCell().textContent = text; }); });
+        const body = table.createTBody(); data.current.forEach((value, index) => {
+            const row = body.insertRow();
+            [index + 1, value === null ? '—' : money(value), data.previous[index] === null ? '—' : money(data.previous[index])].forEach((text, column) => {
+                const cell = row.insertCell(); cell.textContent = text; cell.dataset.label = ['Day', data.currentLabel, data.previousLabel][column];
+                if (text === '—') { cell.className = 'cell-empty'; cell.setAttribute('aria-label', 'No sales entered'); }
+            });
+        });
         node('chart-data-table').replaceChildren(table);
         draw();
     }

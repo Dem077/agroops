@@ -1,3 +1,4 @@
+import './appearance';
 import './department-records';
 import './sales-charts';
 const forms = [...document.querySelectorAll('form[data-autosave]')];
@@ -365,7 +366,7 @@ document.querySelectorAll('[data-password-toggle]').forEach(button => {
         const input = document.getElementById(button.dataset.passwordToggle);
         const visible = input.type === 'password';
         input.type = visible ? 'text' : 'password';
-        button.textContent = visible ? 'Hide' : 'Show';
+        button.setAttribute('title', visible ? 'Hide password' : 'Show password');
         button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
         button.setAttribute('aria-pressed', String(visible));
     });

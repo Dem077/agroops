@@ -13,6 +13,9 @@
     <link rel="icon" href="/agro-logo.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <title>@yield('title', 'AgroNAT · Daily activity board')</title>
+    <script>
+        (() => { let theme = 'light'; try { if (localStorage.getItem('agronat-theme') === 'dark') theme = 'dark'; } catch {} document.documentElement.dataset.theme = theme; })();
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>

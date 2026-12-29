@@ -23,6 +23,7 @@ class BoardSchema
         return match ($department) {
             'production' => ['forecast' => ['title' => 'Seven-day harvest calendar', 'headers' => ['Island / farmer', 'Crop', 'Est. kg', 'Harvest date', 'Arrival date + time', 'Confirmed by'], 'count' => 0]],
             'operations' => [
+                'work' => ['title' => 'Plan operations work', 'headers' => ['Task / activity', 'Category', 'Planned date + time', 'Assigned to', 'Status', 'Notes'], 'count' => 0],
                 'inventory' => ['title' => 'Inventory update', 'headers' => ['Crop', 'Opening kg', 'Received kg', 'Dispatched kg', 'Disposed kg', 'Adjust ± kg', 'Closing kg'], 'count' => 4],
                 'disposal' => ['title' => 'Daily crop disposal', 'headers' => ['Crop / lot ref.', 'kg', 'Reason', 'Approved by'], 'count' => 3],
                 'cleaning' => ['title' => 'Warehouse cleaning duty', 'headers' => ['Area / task', 'Assigned to', 'Due time', 'Done / time'], 'count' => 3],
@@ -96,6 +97,7 @@ class BoardSchema
     public static function control(string $header, string $table): array
     {
         $options = match ($header) {
+            'Category' => ['Inventory', 'Disposal', 'Cleaning', 'Logistics', 'Purchasing', 'Payments', 'Other'],
             'Att.' => ['P' => 'P', 'L' => 'L', 'S' => 'S', 'O' => 'O', 'A' => 'A'],
             'Department' => self::DEPARTMENTS,
             'Payment status' => ['Pending', 'Part paid', 'Paid'],
@@ -116,7 +118,7 @@ class BoardSchema
         $type = match (true) {
             ($table === 'orders' && $header === 'Dispatch by') || ($table === 'contacts' && $header === 'Due') => 'datetime-local',
             in_array($header, ['Harvest date', 'Due date']) => 'date',
-            $header === 'Arrival date + time' => 'datetime-local',
+            in_array($header, ['Arrival date + time', 'Planned date + time']) => 'datetime-local',
             in_array($header, ['Time', 'Due time', 'Contact time']) => 'time',
             $header === 'Qty' || $header === 'kg' || preg_match('/\bkg$/', $header) => 'number',
             default => 'text',

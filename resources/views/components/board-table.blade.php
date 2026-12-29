@@ -47,7 +47,7 @@
             @endif
         @endforeach
         @if($forecast && $editable)<td class="row-action" data-label="Remove"><button type="button" data-remove-arrival aria-label="Remove harvest">×</button></td>@endif
-        @if($removable && $editable)<td class="row-action" data-label="Remove"><button type="button" data-remove-sales-row aria-label="Remove {{ $tableKey === 'orders' ? 'order' : 'follow-up' }}">×</button></td>@endif
+        @if($removable && $editable)<td class="row-action" data-label="Remove"><button type="button" data-remove-sales-row aria-label="Remove {{ ['orders'=>'order','contacts'=>'follow-up','work'=>'task'][$tableKey] ?? 'entry' }}">×</button></td>@endif
         @if($staffRemarks)
             @php $remarkId = $remarkAccounts[mb_strtolower(trim($row[0] ?? ''))] ?? ''; @endphp
             <td class="staff-remark-cell" data-label="Remark"><button type="button" class="staff-remark-button" data-staff-remark="{{ $remarkId }}" @disabled(!$remarkId) aria-label="Send remark to {{ $row[0] ?: 'selected staff' }}">Remark</button></td>

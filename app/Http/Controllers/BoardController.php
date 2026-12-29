@@ -6,6 +6,7 @@ use App\Models\Conversation;
 use App\Models\StaffMember;
 use App\Models\User;
 use App\Services\BoardStore;
+use App\Services\SalesAnalytics;
 use App\Support\BoardSchema;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -16,9 +17,9 @@ use Illuminate\Validation\Rule;
 
 class BoardController extends Controller
 {
-    public function index(Request $request, BoardStore $store): View
+    public function index(Request $request, BoardStore $store, SalesAnalytics $analytics): View
     {
-        $request->validate(['date' => 'nullable|date_format:Y-m-d', 'department' => ['nullable', Rule::in(array_keys(BoardSchema::DEPARTMENTS))]]);
+        $request->validate(['date' => 'nullable|date_format:Y-m-d', 'department' => ['nullable', Rule::in(array_keys(BoardSchema::DEPARTMENTS))], 'sales_basis' => ['nullable', Rule::in(['board', 'previous'])]]);
         $date = $request->query('date') ?: now()->format('Y-m-d');
 
         $selectedDepartment = $request->routeIs('production') ? 'production' : ($request->query('department') ?: 'production');
@@ -34,7 +35,14 @@ class BoardController extends Controller
             }
         }
 
-        return view('board', ['productionGroup' => $request->user()->conversations()->where('system_key', Conversation::DEPARTMENT_GROUP)->first(), 'remarkRecipients' => $remarkRecipients, 'remarkAccounts' => $remarkAccounts, 'selectedDepartment' => $selectedDepartment, 'productionPage' => $selectedDepartment === 'production', 'date' => $date, ...$store->view($date)]);
+        return view('board', ['salesAnalytics' => $selectedDepartment === 'sales' ? $analytics->forDate($date, $request->query('sales_basis') === 'previous') : null, 'productionGroup' => $request->user()->conversations()->where('system_key', Conversation::DEPARTMENT_GROUP)->first(), 'remarkRecipients' => $remarkRecipients, 'remarkAccounts' => $remarkAccounts, 'selectedDepartment' => $selectedDepartment, 'productionPage' => $selectedDepartment === 'production', 'date' => $date, ...$store->view($date)]);
+    }
+
+    public function analytics(Request $request, SalesAnalytics $analytics): JsonResponse
+    {
+        $data = $request->validate(['date' => 'required|date_format:Y-m-d', 'sales_basis' => ['nullable', Rule::in(['board', 'previous'])]]);
+
+        return response()->json($analytics->forDate($data['date'], ($data['sales_basis'] ?? 'board') === 'previous'))->header('Cache-Control', 'private, no-store');
     }
 
     public function update(Request $request, string $date, string $department, BoardStore $store): JsonResponse|RedirectResponse
@@ -47,6 +55,11 @@ class BoardController extends Controller
         }
         if ($department === 'operations') {
             $keys[] = 'countedAt';
+        }
+        if ($department === 'operations' && is_array($request->input('data.tables')) && ! $request->exists('data.tables.work')) {
+            $input = $request->input('data');
+            $input['tables']['work'] = $store->view($date)['sections']['operations']['data']['tables']['work'];
+            $request->merge(['data' => $input]);
         }
         $rules = [
             'version' => 'required|integer|min:0',

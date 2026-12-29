@@ -1501,3 +1501,66 @@ body:has(main[data-sales-calendar]) { --page-container-width:1200px; }
  .dashboard-board .roster-module .roster-table td.staff-remark-cell::before { display:none; }
  .staff-remark-cell .staff-remark-button { width:100%; min-height:44px; }
 }
+.dashboard-board[data-operations-calendar] { max-width:1200px; }
+body:has(main[data-operations-calendar]) { --page-container-width:1200px; }
+.dashboard-board[data-operations-calendar] .operations .department-form { grid-template-columns:minmax(0,1fr); }
+.dashboard-board .operations-agenda { grid-column:1/-1; order:-3; }
+.dashboard-board[data-operations-calendar] .operations .roster-module { grid-column:1/-1; order:-2; }
+.dashboard-board [data-operations-record][hidden],.dashboard-board .sales-plan-editor[hidden] { display:none; }
+.operations-records-toggle { justify-self:start; border:1px solid #d6e4dc; background:#fff; color:#347351; border-radius:22px; padding:12px 18px; font:inherit; font-size:13px; cursor:pointer; }
+@media(max-width:767px) {
+ .dashboard-board[data-operations-calendar] .roster-module .module-heading { flex-wrap:wrap; }
+ .dashboard-board[data-operations-calendar] .roster-module .module-heading > span { display:block; font-size:11px; }
+ .dashboard-board[data-operations-calendar] .sales-planning-module .table-scroll table { display:block; min-width:0; }
+ .dashboard-board[data-operations-calendar] .sales-planning-module .table-scroll thead { display:none; }
+ .dashboard-board[data-operations-calendar] .sales-planning-module .table-scroll tbody { display:grid; gap:12px; padding:12px; }
+ .dashboard-board[data-operations-calendar] .sales-planning-module .table-scroll tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; border:1px solid #dce7e0; border-radius:12px; padding:12px; }
+ .dashboard-board[data-operations-calendar] .sales-planning-module .table-scroll td { display:flex; flex-direction:column; gap:6px; border:0; padding:0; min-width:0; }
+ .dashboard-board[data-operations-calendar] .sales-planning-module .table-scroll td::before { display:block; content:attr(data-label); color:#789081; font-size:11px; }
+ .dashboard-board[data-operations-calendar] .sales-planning-module .table-scroll input,.dashboard-board[data-operations-calendar] .sales-planning-module .table-scroll select { width:100%; min-width:0; box-sizing:border-box; min-height:44px; padding:8px; border:1px solid #d7e3dc; border-radius:8px; font-size:16px; }
+}
+
+.sales-analytics { margin-top: 24px; padding: 24px; border: 1px solid #dce7e1; border-radius: 22px; background: #fff; }
+.sales-analytics-heading,.sales-chart-card>header { display:flex; justify-content:space-between; gap:16px; align-items:start; margin-bottom:20px; }
+.sales-analytics h2,.sales-analytics h3 { margin:0 0 6px; }
+.sales-analytics p { color:#6a8176; font-size:13px; }
+.sales-analytics-heading p,.sales-chart-card header p { margin:0; }
+.sales-analytics-heading>label { display:grid; gap:6px; font-size:12px; color:#6a8176; }
+.sales-analytics-heading select { border:1px solid #dce7e1; border-radius:20px; padding:10px 32px 10px 14px; background:#fff; }
+.sales-day-comparison { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:20px; }
+.sales-day-comparison article { border:1px solid #e2eae5; border-radius:16px; padding:18px; display:grid; gap:9px; }
+.sales-day-comparison span,.sales-day-comparison small { color:#6a8176; font-size:12px; }
+.sales-day-comparison strong { color:#195e48; font-size:23px; font-variant-numeric:tabular-nums; }
+.sales-chart-grid { display:grid; grid-template-columns:1.4fr 1fr; gap:18px; }
+.sales-chart-card { padding:20px; border:1px solid #e2eae5; border-radius:18px; min-width:0; }
+.sales-chart-card h3 { font-size:16px; }
+.chart-compare-toggle { display:flex; align-items:center; gap:6px; font-size:12px; white-space:nowrap; }
+.chart-compare-toggle input { accent-color:#195e48; width:16px; height:16px; }
+.daily-sales-chart { width:100%; }
+.daily-sales-chart svg { display:block; width:100%; overflow:visible; }
+.sales-grid-line { stroke:#e7eee9; }
+.sales-axis { fill:#6a8176; font-size:11px; }
+.sales-line { stroke-width:2.5; }
+.sales-line.current { stroke:#195e48; }
+.sales-line.previous { stroke:#9daea5; stroke-dasharray:5 5; }
+.sales-point.current { fill:#195e48; stroke:white; stroke-width:1.5; }
+.sales-point.previous { fill:#9daea5; stroke:white; stroke-width:1.5; }
+.sales-point { cursor:pointer; }
+.sales-point:focus { outline:none; stroke:#d5ab40; stroke-width:4; }
+.chart-point-detail { min-height:18px; }
+.chart-legend { display:flex; flex-wrap:wrap; gap:16px; font-size:11px; }
+.chart-legend span { display:flex; align-items:center; gap:6px; }
+.chart-legend i { width:18px; height:3px; background:#195e48; }
+.chart-legend .chart-previous { background:#9daea5; }
+.month-sales-bar { margin:30px 0; }
+.month-sales-bar>div:first-child { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; margin-bottom:10px; font-size:12px; }
+.month-bar-track { height:18px; background:#f3f6f4; border-radius:20px; overflow:hidden; }
+.month-bar-track i { display:block; height:100%; border-radius:20px; background:#195e48; }
+.month-bar-track .previous { background:#9daea5; }
+.sales-chart-data { margin-top:18px; font-size:13px; }
+.sales-chart-data summary { cursor:pointer; color:#195e48; }
+.sales-chart-data>div { overflow:auto; margin-top:12px; max-height:320px; }
+.sales-chart-data table { width:100%; border-collapse:collapse; }
+.sales-chart-data th,.sales-chart-data td { padding:10px; text-align:left; border-bottom:1px solid #e2eae5; }
+.sales-chart-error { color:#a03b32!important; }
+@media(max-width:700px) { .sales-analytics { padding:16px; } .sales-analytics-heading { flex-direction:column; } .sales-analytics-heading>label,.sales-analytics-heading select { width:100%; } .sales-chart-grid { grid-template-columns:1fr; } .sales-day-comparison { grid-template-columns:repeat(2,minmax(0,1fr)); } .sales-day-comparison article:last-child { grid-column:1/-1; } .sales-day-comparison article { padding:12px; } .sales-day-comparison strong { font-size:19px; } .sales-chart-card { padding:14px; } }

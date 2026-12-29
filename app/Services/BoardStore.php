@@ -21,6 +21,7 @@ class BoardStore
             // Preserve an existing snapshot's exact row count, including intentionally removed arrivals.
             if ($record) {
                 $data = array_replace(BoardSchema::empty($department), $record->data);
+                $data['tables'] = array_replace(BoardSchema::empty($department)['tables'], $record->data['tables'] ?? []);
             }
             if (! $record && $department === 'production') {
                 $previous = DepartmentBoard::where('department', 'production')->whereDate('date', '<', $date)->latest('date')->first();
@@ -40,6 +41,7 @@ class BoardStore
             if (! $record && $department === 'operations') {
                 $previous = DepartmentBoard::where('department', 'operations')->whereDate('date', '<', $date)->latest('date')->first();
                 $data['note'] = $previous?->data['note'] ?? '';
+                $data['tables']['work'] = $previous?->data['tables']['work'] ?? ['rows' => []];
             }
             if (! $record || $date >= now()->format('Y-m-d')) {
                 $excluded = StaffMember::where('department', $department)->where('on_daily_board', false)->pluck('normalized_name')->all();

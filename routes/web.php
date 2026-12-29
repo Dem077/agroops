@@ -43,6 +43,7 @@ Route::middleware(['auth', 'approved'])->group(function () {
     Route::post('/schedule/{department}/remarks', [ScheduleRemarkController::class, 'store'])->whereIn('department', ['production', 'operations', 'sales'])->middleware('throttle:20,1')->name('schedule.remarks');
     Route::post('/departments/{department}/notes', [DepartmentNoteController::class, 'store'])->whereIn('department', ['production', 'sales', 'operations'])->middleware('throttle:20,1')->name('department.notes');
     Route::post('/production/notes', [ProductionNoteController::class, 'store'])->middleware('throttle:20,1')->name('production.notes');
+    Route::get('/sales/analytics', [BoardController::class, 'analytics'])->name('sales.analytics');
     Route::get('/production', [BoardController::class, 'index'])->name('production');
     Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
     Route::post('/staff/{department}/members', [StaffController::class, 'store'])->whereIn('department', array_keys(BoardSchema::departments()))->name('staff.store');

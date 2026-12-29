@@ -2,9 +2,12 @@ function refreshRecords(section) {
     const key = section.dataset.recordSection;
     const selected = section.querySelector('[data-record-filter]')?.value || '';
     const count = section.querySelectorAll('[data-record-rows] tbody tr:not(.table-empty-row)').length;
-    section.querySelector('[data-record-empty-state]').hidden = count > 0;
-    section.querySelector('[data-record-rows]').hidden = count === 0;
-    const addHeader = section.querySelector('[data-record-add-header]'); if (addHeader) addHeader.hidden = count === 0;
+    const body = section.querySelector('[data-record-rows] tbody');
+    if (count === 0 && !body.querySelector('.table-empty-row')) {
+        const row = body.insertRow(); row.className = 'table-empty-row'; const cell = row.insertCell();
+        cell.colSpan = section.querySelectorAll('[data-record-rows] thead th').length;
+        const message = document.createElement('div'); message.className = 'table-empty-message'; message.textContent = section.dataset.recordEmptyLabel; cell.append(message);
+    }
     let visible = 0, total = 0;
     section.querySelectorAll('[data-record-rows] tbody tr:not(.table-empty-row)').forEach(row => {
         const field = col => row.querySelector(`[data-col="${col}"]`);

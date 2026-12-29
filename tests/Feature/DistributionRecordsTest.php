@@ -78,7 +78,7 @@ class DistributionRecordsTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'staff', 'department' => 'production']))->get('/production?date=2026-12-29')->assertOk()
             ->assertSee('No Gaadhoo requests yet')->assertSee('No communications logged yet')->assertSee('No crop prices recorded yet')
-            ->assertSee('Each entry includes')->assertSee('Communication regarding')->assertSee('Selling price · MVR')
+            ->assertSee('<th scope="col">Communication regarding</th>', false)->assertSee('Selling price · MVR')
             ->assertSee('The Production HOD or an administrator adds entries here.')->assertSee('View only')->assertDontSee('data-add-record', false);
         $this->actingAs(User::factory()->create(['role' => 'hod', 'department' => 'production']))->get('/production?date=2026-12-29')->assertOk()
             ->assertSee('+ Add request')->assertSee('+ Log communication')->assertSee('+ Add crop price')

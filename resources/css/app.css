@@ -1598,12 +1598,29 @@ body:has(main[data-operations-calendar]) { --page-container-width:1200px; }
 .sales-chart-scope select { padding:12px 32px 12px 14px; border:1px solid #dce7e1; border-radius:24px; background:#fff; min-height:44px; font:inherit; color:#254c3d; }
 
 .record-view-only { border-radius:20px; background:#f0f5f2; color:#668274; padding:7px 12px; font-size:12px; white-space:nowrap; }
-.record-empty-state { padding:20px; background:#fafcfb; border:1px solid #e2ebe5; border-radius:16px; }
-.record-empty-state h3 { margin:0 0 8px; font-size:16px; color:#254c3d; }
-.record-empty-state>p { color:#6a8176; font-size:13px; line-height:1.6; margin:0; max-width:680px; }
-.record-field-preview { margin:18px 0; }
-.record-field-preview>span { display:block; font-size:11px; color:#6a8176; margin-bottom:8px; }
-.record-field-preview ul { display:flex; flex-wrap:wrap; gap:7px; padding:0; margin:0; list-style:none; }
-.record-field-preview li { border:1px solid #e0e8e3; border-radius:18px; padding:6px 10px; background:#fff; font-size:11px; color:#526f60; }
-.record-empty-state .record-entry-guidance { margin-top:12px; font-size:12px; }
-@media(max-width:700px) { .record-empty-state { padding:16px; } .record-empty-state .record-add { width:100%; } .record-view-only { align-self:start; } }
+/* Record lists use tables on desktop and labelled cards on phones. */
+.department-records>.record-entry-guidance { color:#72867a; font-size:12px; line-height:1.6; margin:14px 0 0; }
+@media(min-width:701px) {
+ .dashboard-board .department-records [data-record-rows] { border:1px solid #dfe8e2; border-radius:12px; overflow:hidden; }
+ .dashboard-board .department-records .table-scroll { display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+ .dashboard-board .department-records table { display:table; width:100%; min-width:850px; border-collapse:collapse; table-layout:auto; }
+ .dashboard-board .department-records thead { display:table-header-group; }
+ .dashboard-board .department-records tbody { display:table-row-group; }
+ .dashboard-board .department-records tr,.dashboard-board .department-records .table-empty-row { display:table-row; padding:0; border:0; border-radius:0; }
+ .dashboard-board .department-records th { background:#f7faf8; color:#325846; padding:14px 12px; border:0; border-bottom:1px solid #dfe8e2; text-align:left; font-size:12px; font-weight:600; white-space:nowrap; }
+ .dashboard-board .department-records td { display:table-cell; padding:12px; border:0; border-bottom:1px solid #e7eee9; vertical-align:top; width:auto; }
+ .dashboard-board .department-records td::before { display:none; }
+ .dashboard-board .department-records tbody tr:last-child td { border-bottom:0; }
+ .dashboard-board .department-records tbody tr:nth-child(even) { background:#fcfdfc; }
+ .dashboard-board .department-records td[data-label="Description"] { min-width:210px; max-width:320px; }
+ .dashboard-board .department-records td[data-label="Status"] { min-width:115px; }
+ .dashboard-board .department-records td[data-label="Island"],.dashboard-board .department-records td[data-label="Distribution centre"] { min-width:115px; }
+ .dashboard-board .department-records td[data-label="Needed by"],.dashboard-board .department-records td[data-label="Price date"] { min-width:125px; }
+ .dashboard-board .department-records input,.dashboard-board .department-records select { min-width:85px; padding:9px; font-size:13px; }
+ .dashboard-board .department-records .readonly-cell { font-size:13px; line-height:1.6; }
+ .dashboard-board .department-records .table-empty-row td { text-align:center; padding:22px 14px; }
+ .dashboard-board .department-records .table-empty-message { padding:0; font-size:13px; }
+ .dashboard-board .department-records .record-row-actions { text-align:right; }
+}
+.dashboard-board .department-records .request-status { display:inline-block; width:auto; padding:5px 10px; border-radius:16px; background:#edf5ef; color:#2c694f; font-size:12px; font-weight:600; }
+@media(max-width:700px) { .dashboard-board .department-records .table-empty-row { padding:16px; } .dashboard-board .department-records .table-empty-row td::before { display:none; } .dashboard-board .department-records .table-empty-message { padding:0; font-size:13px; text-align:left; } }

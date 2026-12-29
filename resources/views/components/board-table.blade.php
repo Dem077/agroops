@@ -1,8 +1,8 @@
-@props(['headers', 'rows', 'prefix', 'label', 'tableKey' => '', 'editable' => false, 'staff' => [], 'indices' => null, 'forecast' => false, 'form' => null, 'removable' => false, 'remarkAccounts' => []])
-@php $staffRemarks = $editable && $tableKey === 'roster' && count($remarkAccounts); @endphp
+@props(['headers', 'rows', 'prefix', 'label', 'tableKey' => '', 'editable' => false, 'staff' => [], 'indices' => null, 'forecast' => false, 'form' => null, 'removable' => false, 'remarkAccounts' => [], 'emptyMessage' => 'No entries recorded.'])
+@php $staffRemarks = $editable && $tableKey === 'roster' && count($remarkAccounts); $recordTable = in_array($tableKey, ['centreInventory','centreSales','islandRequests','coordinatorLog','islandPrices']); @endphp
 <div class="table-scroll {{ $tableKey === 'roster' ? 'roster-table' : '' }}" @if($staffRemarks) data-staff-remark-accounts="{{ json_encode($remarkAccounts, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) }}" @endif>
 <table class="mobile-cards" aria-label="{{ $label }}">
-    <thead><tr>@foreach($headers as $column=>$header)@if(!$forecast || $column !== 4)<th>{{ $header }}</th>@endif @endforeach @if(($forecast || $removable) && $editable)<th class="row-action-heading">Remove</th>@endif @if($staffRemarks)<th>Remark</th>@endif</tr></thead>
+    <thead><tr>@foreach($headers as $column=>$header)@if(!$forecast || $column !== 4)<th scope="col">{{ $header }}</th>@endif @endforeach @if(($forecast || $removable) && $editable)<th class="row-action-heading">Remove</th>@endif @if($recordTable && $editable)<th class="record-action-heading">Action</th>@endif @if($staffRemarks)<th>Remark</th>@endif</tr></thead>
     <tbody>
     @php
         $visibleRows = $editable ? $rows : array_filter($rows, fn($row) => count(array_filter($tableKey === 'handover' ? array_slice($row, 1) : $row, fn($value) => trim((string)$value) !== '')) > 0);
@@ -27,7 +27,7 @@
             @else
             <td data-label="{{ $header }}">
                 @if(!$editable)
-                    <span class="readonly-cell {{ $value === '' ? 'cell-empty' : '' }} {{ $header === 'Att.' && $value !== '' ? 'attendance-value attendance-'.$value : '' }}" title="{{ $header === 'Att.' ? ['P'=>'Present','L'=>'Leave','S'=>'Sick','O'=>'Off','A'=>'Absent'][$value] ?? 'Not recorded' : $value }}">{{ $value !== '' ? $value : '—' }}</span>
+                    <span class="readonly-cell {{ $recordTable && $header === 'Status' && $value !== '' ? 'request-status' : '' }} {{ $value === '' ? 'cell-empty' : '' }} {{ $header === 'Att.' && $value !== '' ? 'attendance-value attendance-'.$value : '' }}" title="{{ $header === 'Att.' ? ['P'=>'Present','L'=>'Leave','S'=>'Sick','O'=>'Off','A'=>'Absent'][$value] ?? 'Not recorded' : $value }}">{{ $value !== '' ? $value : '—' }}</span>
                 @elseif($type === 'select')
                     @if($header === 'Department')
                         <input @if($form) form="{{ $form }}" @endif name="{{ $fieldName }}" value="{{ $value }}" readonly aria-label="{{ $fieldLabel }}" data-col="{{ $column }}">
@@ -57,7 +57,7 @@
         @endif
         </tr>
     @empty
-        <tr class="table-empty-row"><td colspan="{{ count($headers) }}"><div class="table-empty-message">No entries recorded.</div></td></tr>
+        <tr class="table-empty-row"><td colspan="{{ count($headers) + ($recordTable && $editable ? 1 : 0) }}"><div class="table-empty-message">{{ $emptyMessage }}</div></td></tr>
     @endforelse
     </tbody>
 </table>

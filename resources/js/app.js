@@ -17,6 +17,15 @@ function status() {
         globalStatus.replaceChildren(Object.assign(document.createElement('i')), document.createTextNode(error ? 'Save issue' : busy ? 'Saving…' : 'All changes saved'));
     }
     if (banner) { banner.hidden = !error; banner.textContent = error || ''; }
+    states.forEach((state, form) => {
+        const saving = Boolean(state.promise);
+        form.querySelectorAll('[data-save-button]').forEach(button => {
+            button.disabled = saving || state.blocked;
+            button.textContent = saving ? 'Saving…' : 'Save changes';
+        });
+        const feedback = form.querySelector('[data-form-save-status]');
+        if (feedback) feedback.textContent = state.error ? 'Save failed — your changes are still on screen' : saving ? 'Saving…' : state.dirty ? 'Unsaved changes' : 'All changes saved';
+    });
 }
 
 async function save(form) {

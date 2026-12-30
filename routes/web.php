@@ -50,6 +50,7 @@ Route::middleware(['auth', 'approved'])->group(function () {
     Route::put('/staff/members/{staffMember}', [StaffController::class, 'update'])->name('staff.member.update');
     Route::put('/staff/{department}', [BoardController::class, 'staff'])->whereIn('department', ['production', 'operations', 'sales'])->name('staff.update');
     Route::put('/boards/{date}/metadata', [BoardController::class, 'metadata'])->name('board.metadata');
+    Route::put('/boards/{date}/{department}/schedule', [BoardController::class, 'schedule'])->whereIn('department', ['production', 'operations', 'sales'])->name('board.schedule');
     Route::put('/boards/{date}/{department}', [BoardController::class, 'update'])->whereIn('department', ['production', 'operations', 'sales'])->name('board.update');
     Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users');
     Route::put('/admin/users/{user}', [AdminUserController::class, 'update'])->name('admin.users.update');

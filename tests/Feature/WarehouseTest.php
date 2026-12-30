@@ -100,7 +100,8 @@ class WarehouseTest extends TestCase
             $this->actingAs($this->user($role));
             foreach (BoardSchema::DEPARTMENTS as $department => $title) {
                 $data = BoardSchema::empty($department);
-                $data['roster']['rows'][0][0] = "$role edited $department";
+                $data['note'] = "$role edited $department";
+                unset($data['roster']);
                 $version = DepartmentBoard::where('date', $date)->where('department', $department)->value('version') ?? 0;
                 $response = $this->putJson("/boards/$date/$department", ['version' => $version, 'data' => $data, 'role' => 'admin']);
                 if ($role === 'admin' || $role === $department) {
@@ -187,7 +188,8 @@ class WarehouseTest extends TestCase
         $data['note'] = 'Delivery team: prepare crates for the papaya harvest.';
         $data['roster']['rows'][0] = ['Retained attendance', 'P', 'Saved assignment', '', '', '', '', '', ''];
         $data['handoverRows'][0] = ['Production', 'Confirm boat booking', 'Planner', 'Tomorrow 08:00', 'To do'];
-        $this->actingAs($this->user('production'))->putJson("/boards/$date/production", ['version' => 0, 'data' => $data])->assertOk();
+        DepartmentBoard::create(['date' => $date, 'department' => 'production', 'data' => $data, 'version' => 1]);
+        $this->actingAs($this->user('production'));
         $this->get('/production')->assertOk()->assertDontSee('Production handover')->assertSee('Daily staff schedule')
             ->assertSee('Seven-day harvest calendar')->assertSee('Saved assignment')->assertDontSee('attendance-summary', false);
         $this->assertSame($data['roster']['rows'], DepartmentBoard::first()->data['roster']['rows']);

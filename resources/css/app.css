@@ -45,6 +45,9 @@ button { cursor: pointer; }
 .save-state i { width: 7px; height: 7px; background: #50a477; border-radius: 50%; }
 .save-state.saving i, .save-state.loading i { background: #c99437; }
 .save-state.error i { background: #c85149; }
+.board-save-actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+.board-save-actions [data-form-save-status] { color: var(--theme-muted, #6f8578); font-size: 12px; }
+.board-save-actions button:disabled { cursor: wait; opacity: .65; }
 .error-banner { margin: 0 0 10px; border: 1px solid var(--theme-border, #e5b6ae); background: var(--theme-soft, #fff5f3); color: var(--theme-danger, #8a3226); padding: 9px 12px; border-radius: 4px; font-size: 12px; }
 .dayline { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--theme-border, #b9d0c1); background: var(--theme-surface, #f6f9f6); margin-bottom: 13px; }
 .dayline > div { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 7px 14px; border-right: 1px solid var(--theme-border, #b9d0c1); }

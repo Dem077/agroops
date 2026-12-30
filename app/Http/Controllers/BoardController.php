@@ -49,6 +49,10 @@ class BoardController extends Controller
     {
         Gate::authorize('edit-department', $department);
         validator(['date' => $date], ['date' => 'required|date_format:Y-m-d'])->validate();
+        $currentData = $store->view($date)['sections'][$department]['data'];
+        if (! $request->exists('data.roster') && is_array($request->input('data'))) {
+            $request->merge(['data' => [...$request->input('data'), 'roster' => $currentData['roster']]]);
+        }
         $keys = ['roster', 'tables', 'handoverRows', 'note'];
         if ($department === 'sales') {
             $keys[] = 'metrics';
@@ -121,12 +125,34 @@ class BoardController extends Controller
         }
         $validated = $request->validate($rules);
         $data = BoardSchema::calculateRecords($this->strings($validated['data']));
+        if ($data['roster'] !== $currentData['roster']) {
+            Gate::authorize('edit-schedule', $department);
+        }
         if (! array_key_exists('note', $data)) {
             $data['note'] = $store->view($date)['sections'][$department]['data']['note'] ?? '';
         }
         $result = $store->saveDepartment($date, $department, $data, (int) $validated['version']);
 
         return $request->expectsJson() ? response()->json($result) : back()->with('status', 'Department saved.');
+    }
+
+    public function schedule(Request $request, string $date, string $department, BoardStore $store): JsonResponse|RedirectResponse
+    {
+        Gate::authorize('edit-schedule', $department);
+        validator(['date' => $date], ['date' => 'required|date_format:Y-m-d'])->validate();
+        $validated = $request->validate([
+            'version' => 'required|integer|min:0',
+            'data.roster' => 'required|array:rows',
+            'data.roster.rows' => 'required|array|min:1|max:200',
+            'data.roster.rows.*' => 'required|array|size:9',
+            'data.roster.rows.*.*' => 'nullable|string|max:2000',
+            'data.roster.rows.*.1' => ['nullable', Rule::in(['P', 'L', 'S', 'O', 'A'])],
+        ]);
+        $data = $store->view($date)['sections'][$department]['data'];
+        $data['roster'] = $this->strings($validated['data']['roster']);
+        $result = $store->saveDepartment($date, $department, $data, (int) $validated['version']);
+
+        return $request->expectsJson() ? response()->json($result) : back()->with('status', 'Daily staff schedule saved.');
     }
 
     public function metadata(Request $request, string $date, BoardStore $store): JsonResponse|RedirectResponse

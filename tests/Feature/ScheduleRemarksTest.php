@@ -122,7 +122,7 @@ class ScheduleRemarksTest extends TestCase
             $buttons = $xpath->query('//button[@data-staff-remark="'.$recipient->id.'"]');
             $this->assertCount(1, $buttons);
             $row = $buttons->item(0)->parentNode->parentNode;
-            $name = $xpath->query('.//select[@data-col="0"]/option[@selected] | .//input[@data-col="0"]', $row)->item(0)->getAttribute('value');
+            $name = trim($xpath->query('.//td[@data-label="Staff name"]', $row)->item(0)->textContent);
             $this->assertSame($recipient->name, $name);
         }
         $this->assertCount(0, $xpath->query('//button[@data-staff-remark="'.$sales->id.'"]'));

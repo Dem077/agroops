@@ -1,5 +1,5 @@
 @props(['headers', 'rows', 'prefix', 'label', 'tableKey' => '', 'editable' => false, 'staff' => [], 'indices' => null, 'forecast' => false, 'form' => null, 'removable' => false, 'remarkAccounts' => [], 'emptyMessage' => 'No entries recorded.'])
-@php $staffRemarks = $editable && $tableKey === 'roster' && count($remarkAccounts); $recordTable = in_array($tableKey, ['centreInventory','centreSales','islandRequests','coordinatorLog','islandPrices']); @endphp
+@php $staffRemarks = $tableKey === 'roster' && count($remarkAccounts); $recordTable = in_array($tableKey, ['centreInventory','centreSales','islandRequests','coordinatorLog','islandPrices']); @endphp
 <div class="table-scroll {{ $tableKey === 'roster' ? 'roster-table' : '' }}" @if($staffRemarks) data-staff-remark-accounts="{{ json_encode($remarkAccounts, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) }}" @endif>
 <table class="mobile-cards" aria-label="{{ $label }}">
     <thead><tr>@foreach($headers as $column=>$header)@if(!$forecast || $column !== 4)<th scope="col">{{ $header }}</th>@endif @endforeach @if(($forecast || $removable) && $editable)<th class="row-action-heading">Remove</th>@endif @if($recordTable && $editable)<th class="record-action-heading">Action</th>@endif @if($staffRemarks)<th>Remark</th>@endif</tr></thead>

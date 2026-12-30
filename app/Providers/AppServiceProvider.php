@@ -20,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
         Gate::define('edit-department', [DepartmentBoardPolicy::class, 'edit']);
+        Gate::define('edit-schedule', [DepartmentBoardPolicy::class, 'schedule']);
         Gate::define('manage-staff', fn (User $user, string $department) => array_key_exists($department, BoardSchema::departments()) && ($user->role === 'admin' || ($user->role === 'hod' && $user->department === $department)));
         Gate::define('view-staff-contacts', fn (User $user) => $user->isLeadership());
         Gate::define('comment-department', fn (User $user) => $user->isLeadership());

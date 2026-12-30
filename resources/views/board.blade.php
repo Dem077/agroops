@@ -17,12 +17,15 @@
     @foreach($sections as $department=>$section)
         @php
             $data = $section['data']; $editable = auth()->user()->can('edit-department', $department); $title = $section['title'];
+            $scheduleEditable = auth()->user()->can('edit-schedule', $department);
+            $formEditable = $editable || $scheduleEditable;
             $counts = array_fill_keys(['P','L','S','O','A'],0); $total = 0;
             foreach($data['roster']['rows'] as $row) { if(trim($row[0] ?? '') !== '') { $total++; if(array_key_exists($row[1] ?? '',$counts)) $counts[$row[1]]++; } }
         @endphp
         <section class="department {{ $department === 'production' ? 'warehouse' : $department }}" id="{{ $department }}" data-department="{{ $department }}">
-            <form id="form-{{ $department }}" method="post" action="{{ route('board.update',[$date,$department]) }}" data-autosave data-department-form="{{ $department }}" class="department-form" data-editable="{{ $editable ? 'true' : 'false' }}">
+            <form id="form-{{ $department }}" method="post" action="{{ route($editable ? 'board.update' : 'board.schedule',[$date,$department]) }}" data-autosave data-department-form="{{ $department }}" class="department-form" data-editable="{{ $formEditable ? 'true' : 'false' }}">
                 @csrf @method('PUT')<input type="hidden" name="version" value="{{ $section['record']?->version ?? 0 }}">
+                @if($formEditable)<div class="board-save-actions"><span data-form-save-status role="status" aria-live="polite">All changes saved</span><button type="submit" class="primary-button" data-save-button>Save changes</button></div>@endif
                     @foreach($data['handoverRows'] as $index=>$row) @foreach($row as $column=>$value)<input type="hidden" name="data[handoverRows][{{ $index }}][{{ $column }}]" value="{{ $value }}">@endforeach @endforeach
                 @if($productionPage)
                     <x-production-agenda :rows="$data['tables']['forecast']['rows']" :week="$week" :editable="$editable" />
@@ -32,7 +35,7 @@
                     <x-operations-forecast :rows="$data['tables']['work']['rows']" :week="$week" :editable="$editable" />
                 @endif
                 <section class="module module-card roster-module"><div class="module-heading"><h3>Daily staff schedule</h3><span>{{ \Carbon\CarbonImmutable::parse($date)->format('D, d M Y').' · 08:00–15:00' }}</span></div>
-                <x-board-table :headers="\App\Support\BoardSchema::rosterHeaders()" :rows="$data['roster']['rows']" prefix="data[roster][rows]" :label="$title.' staff / hourly assignments'" table-key="roster" :editable="$editable" :staff="$section['staff']" :remark-accounts="$remarkAccounts[$department]" /></section>
+                <x-board-table :headers="\App\Support\BoardSchema::rosterHeaders()" :rows="$data['roster']['rows']" prefix="data[roster][rows]" :label="$title.' staff / hourly assignments'" table-key="roster" :editable="$scheduleEditable" :staff="$section['staff']" :remark-accounts="$remarkAccounts[$department]" /></section>
                 <div class="module-list">
                 @if($department === 'sales')<x-sales-summary :metrics="$data['metrics']" :editable="$editable" :date="$date" /><x-sales-charts :analytics="$salesAnalytics" :date="$date" />@endif
                 @foreach(\App\Support\BoardSchema::tables($department) as $key=>$table)
@@ -52,7 +55,7 @@
                 </div>
                 @if($department === 'operations')<button type="button" class="operations-records-toggle" data-toggle-operations-records aria-expanded="false">Inventory &amp; daily records</button>@endif
                 <input type="hidden" name="data[note]" value="{{ $data['note'] ?? '' }}">
-                <noscript>@if($editable)<button type="submit" class="primary-button">Save {{ $title }}</button>@endif</noscript>
+                @if($formEditable)<div class="board-save-actions"><button type="submit" class="primary-button" data-save-button>Save changes</button></div>@endif
             </form>
             <x-department-note :department="$department" :note="$data['note'] ?? ''" :date="$date" :conversation="$productionGroup" />
             <x-schedule-remarks :department="$department" :date="$date" :recipients="$remarkRecipients[$department]" />

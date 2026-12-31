@@ -33,6 +33,12 @@ services:
       - "127.0.0.1:8082:80"
     volumes:
       - warehouse_storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/up') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 120s
     depends_on:
       db:
         condition: service_healthy
@@ -78,7 +84,24 @@ services:
       - warehouse_storage:/var/www/html/storage
     depends_on:
       app:
-        condition: service_started
+        condition: service_healthy
+    restart: unless-stopped
+
+  queue:
+    image: warehouse-app:latest
+    env_file: .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: "5432"
+    entrypoint: ["php", "artisan", "queue:work", "--sleep=2", "--tries=3", "--timeout=60", "--max-time=3600"]
+    volumes:
+      - warehouse_storage:/var/www/html/storage
+    depends_on:
+      app:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

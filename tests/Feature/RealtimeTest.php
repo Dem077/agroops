@@ -62,7 +62,7 @@ class RealtimeTest extends TestCase
 
             return true;
         });
-        Event::assertDispatchedTimes(StaffRealtime::class, 2);
+        Event::assertDispatchedTimes(StaffRealtime::class, 4);
     }
 
     public function test_call_signals_are_pushed_only_to_the_other_call_participant(): void

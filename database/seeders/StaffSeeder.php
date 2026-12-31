@@ -5429,7 +5429,7 @@ class StaffSeeder extends Seeder
                         throw new \RuntimeException('Set STAFF_INITIAL_PASSWORD to at least 8 characters before seeding staff.');
                     }
 
-                    $user = User::create([...$record['user'], 'password' => $password]);
+                    $user = User::create([...$record['user'], 'password' => $password, 'must_change_password' => true]);
                 }
 
                 $member = StaffMember::where('staff_number', $record['member']['staff_number'])->first();

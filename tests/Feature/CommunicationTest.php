@@ -55,7 +55,7 @@ class CommunicationTest extends TestCase
         $this->getJson('/calls/'.$id)->assertJsonCount(0, 'signals');
         $this->actingAs($callee)->getJson('/calls')->assertJsonPath('call.id', $id)->assertJsonPath('call.incoming', true)->assertJsonPath('call.offer.sdp', "v=0\r\ns=Fixture\r\n");
         $this->getJson('/calls/'.$id)->assertJsonPath('signals.0.candidate.candidate', 'test-candidate');
-        $this->patchJson('/calls/'.$id, ['action' => 'accept', 'answer' => ['type' => 'answer', 'sdp' => "v=0\r\ns=Answer\r\n"]])->assertOk()->assertJsonPath('status', 'active');
+        $this->patchJson('/calls/'.$id, ['action' => 'accept', 'answer' => ['type' => 'answer', 'sdp' => "v=0\r\ns=Answer\r\n"]])->assertOk()->assertJsonPath('status', 'accepted');
         $this->actingAs($caller)->getJson('/calls/'.$id)->assertJsonPath('answer.sdp', "v=0\r\ns=Answer\r\n");
         $this->patchJson('/calls/'.$id, ['action' => 'end'])->assertOk()->assertJsonPath('status', 'ended')->assertJsonPath('offer', null);
         $this->assertDatabaseCount('call_signals', 0);
@@ -77,7 +77,7 @@ class CommunicationTest extends TestCase
         $this->postJson('/calls', $this->offer($callee))->assertUnprocessable();
         $callee->update(['active' => true, 'approved_at' => null, 'role' => 'pending']);
         $this->postJson('/calls', $this->offer($callee))->assertUnprocessable();
-        $this->assertDatabaseCount('voice_calls', 1);
+        $this->assertDatabaseCount('voice_calls', 2);
     }
 
     public function test_unanswered_and_abandoned_calls_expire_and_release_busy_status(): void
@@ -87,13 +87,13 @@ class CommunicationTest extends TestCase
         $this->actingAs($callee)->postJson('/communication/presence');
         $id = $this->actingAs($caller)->postJson('/calls', $this->offer($callee))->json('id');
         $this->travel(46)->seconds();
-        $this->getJson('/calls/'.$id)->assertOk()->assertJsonPath('status', 'ended')->assertJsonPath('offer', null);
+        $this->getJson('/calls/'.$id)->assertOk()->assertJsonPath('status', 'missed')->assertJsonPath('offer', null);
         $this->actingAs($callee)->postJson('/communication/presence');
         $id = $this->actingAs($caller)->postJson('/calls', $this->offer($callee))->assertCreated()->json('id');
         $this->actingAs($callee)->patchJson('/calls/'.$id, ['action' => 'accept', 'answer' => ['type' => 'answer', 'sdp' => 'answer']])->assertOk();
         $this->travel(91)->seconds();
-        $this->getJson('/calls/'.$id)->assertOk()->assertJsonPath('status', 'ended')->assertJsonPath('answer', null);
-        $this->assertSame(0, VoiceCall::whereIn('status', ['ringing', 'active'])->count());
+        $this->getJson('/calls/'.$id)->assertOk()->assertJsonPath('status', 'failed')->assertJsonPath('answer', null);
+        $this->assertSame(0, VoiceCall::whereIn('status', ['ringing', 'accepted'])->count());
     }
 
     public function test_recipient_can_decline_and_signaling_rejects_oversized_or_invalid_payloads(): void
@@ -105,8 +105,8 @@ class CommunicationTest extends TestCase
         $this->postJson('/calls/'.$id.'/signals', ['candidate' => ['candidate' => str_repeat('x', 4097)]])->assertUnprocessable();
         $this->postJson('/calls/'.$id.'/signals', ['candidate' => ['candidate' => 'value', 'unexpected' => 'field']])->assertUnprocessable();
         $this->actingAs($callee)->patchJson('/calls/'.$id, ['action' => 'accept'])->assertUnprocessable()->assertJsonValidationErrors('answer');
-        $this->patchJson('/calls/'.$id, ['action' => 'decline'])->assertOk()->assertJsonPath('status', 'declined');
+        $this->patchJson('/calls/'.$id, ['action' => 'decline'])->assertOk()->assertJsonPath('status', 'rejected');
         $this->actingAs($caller)->getJson('/calls')->assertExactJson(['call' => null]);
-        $this->assertDatabaseHas('voice_calls', ['id' => $id, 'status' => 'declined', 'offer' => null]);
+        $this->assertDatabaseHas('voice_calls', ['id' => $id, 'status' => 'rejected', 'offer' => null]);
     }
 }

@@ -5,7 +5,7 @@ A Laravel 13 application with PostgreSQL, Blade views, and a small Vite JavaScri
 ## Included
 
 - Shared daily board for Production, Operations, and Sales. Every approved staff account can view all three departments.
-- Admin edits everything; HODs manage their own department. Ordinary staff have read-only board access.
+- Approved staff and HODs update their own department records. Daily attendance and hourly schedule assignments are restricted to the designated staff accounts. Admin manages access and reports.
 - Department staff setup: staff number, name, designation, phone numbers, email, work location, active status, and inclusion in attendance.
 - Admin and HODs can view contact details across all company departments. Ordinary staff see basic directory information.
 - Individual profiles, profile photos, account requests, Admin approval, department assignment, and personal password changes.
@@ -39,7 +39,7 @@ php artisan serve --host=127.0.0.1 --port=8083
 The database forwards to host port 15440 by default. The full Docker application is available at `http://localhost:8082`:
 
 ```bash
-docker compose up --build -d app scheduler
+docker compose up --build -d app reverb scheduler queue
 ```
 
 See [DEPLOYMENT.md](DEPLOYMENT.md) for DevOps instructions and company PostgreSQL hosting.
@@ -61,7 +61,7 @@ The importer preserves actual staff numbers and pads them to at least four digit
 
 Names, designations, phone numbers (including multiple numbers), departments, and work locations are imported. All staff remain in the directory; records whose Work Location is `Warehouse` are initially included in daily attendance. HODs can change that checkbox per staff record. Corporate departments are supported without adding extra columns to the three-department operational board.
 
-Never commit the source spreadsheet, generated databases, imported records, private files, or initial passwords.
+Keep source spreadsheets, generated databases, private files and initial passwords out of Git. The owner-authorized StaffSeeder contains the deployment snapshot of staff profiles; passwords and login tokens are excluded.
 
 ## Migration from the earlier Appwrite version
 
@@ -82,6 +82,7 @@ Tests use an isolated PostgreSQL database, not SQLite. Prepare a separate test d
 createdb agronat_warehouse_test
 php artisan test
 npm run build
+npm test
 vendor/bin/pint --dirty --format agent
 ```
 
@@ -95,4 +96,15 @@ php artisan warehouse:archive --days=21 --dry-run
 
 ## Current limits
 
-Messages update through authenticated Reverb WebSockets, with polling as a fallback; the notification badge refreshes every 30 seconds. These are in-app notifications, not device push notifications. Uploads are limited to five files per message and 10 MB per file. Use HTTPS for installation and secure sessions on staff devices. The PWA provides a static offline notice; editing and viewing live private data need a connection.
+Messages and in-app alerts update through authenticated Reverb WebSockets, with polling as a fallback. Device Web Push is available after server key configuration, a running queue worker, and device permission. Uploads are limited to five files per message and 10 MB per file. Use HTTPS for installation and secure sessions on staff devices. The PWA provides a static offline notice; editing and viewing live private data need a connection.
+
+
+## Deployment data, passwords and admin reports
+
+Docker startup seeds the 200 exported staff profiles and promotes staff 0406, 0402, 0227, 0399, 0300 and 0400 to Admin without resetting passwords. `php artisan db:seed --force` runs the same account/staff/admin setup on a native deployment. New imported/shared accounts must change their initial password before entering the workspace. Existing passwords matching the configured initial passwords are flagged by the migration; already changed passwords are preserved.
+
+The Admin dashboard shares instructions with selected departments, records each department's completion, and notifies active admins including 0400. It reports recorded monthly staff attendance and sales by selected year/location, including highest and lowest recorded months. Missing attendance is not treated as absent; missing sales months are not treated as zero. Historical name changes can appear as separate recorded names because legacy attendance snapshots contain names rather than stable staff identifiers.
+
+Voice/video calling uses the existing Laravel/Reverb/WebRTC stack and a self-hosted Coturn relay. See DEPLOYMENT.md for Ubuntu/macOS setup, temporary TURN credentials, Web Push, local network requirements and the rollout test matrix. No media recordings are stored. Active calls can be minimized while same-origin application pages load inside the persistent call host; full refresh, closing the host tab, signing out, or a mobile OS suspending the app can end a call.
+
+`composer run dev` starts the local PHP/Vite servers, Reverb, database queue worker and scheduler together. Configure the Reverb credentials in the private environment first. Use `npm test` for the service-worker and call-client tests.

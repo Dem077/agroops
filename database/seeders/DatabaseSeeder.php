@@ -12,5 +12,6 @@ class DatabaseSeeder extends Seeder
         if (Artisan::call('warehouse:accounts') !== 0) {
             throw new \RuntimeException(Artisan::output());
         }
+        $this->call([StaffSeeder::class, AdminStaffSeeder::class]);
     }
 }

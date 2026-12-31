@@ -43,7 +43,7 @@ class StaffImportTest extends TestCase
             $this->assertTrue(Hash::check('fixture-password', $alex->password));
             $this->assertDatabaseHas('staff_members', ['staff_number' => '0046', 'department' => 'finance', 'phone' => '+9607771235 / +9607771236', 'on_daily_board' => false]);
             $this->assertSame(2, StaffMember::where('on_daily_board', true)->count());
-            $alex->update(['password' => 'my-changed-password']);
+            $alex->update(['password' => 'my-changed-password', 'must_change_password' => false]);
             $this->artisan('warehouse:import-staff', ['file' => $path])->assertSuccessful();
             $this->assertTrue(Hash::check('my-changed-password', $alex->fresh()->password));
             $this->post('/login', ['username' => '0002', 'password' => 'my-changed-password'])->assertRedirect('/');
@@ -62,6 +62,6 @@ class StaffImportTest extends TestCase
         $this->actingAs($user);
         $this->put('/profile/password', ['current_password' => 'incorrect', 'password' => 'new-personal-password', 'password_confirmation' => 'new-personal-password'])->assertSessionHasErrors('current_password');
         $this->put('/profile/password', ['current_password' => 'starting-password', 'password' => 'new-personal-password', 'password_confirmation' => 'new-personal-password'])->assertRedirect();
-        $this->assertTrue(Hash::check('new-personal-password',$user->fresh()->password));
+        $this->assertTrue(Hash::check('new-personal-password', $user->fresh()->password));
     }
 }

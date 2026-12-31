@@ -10,7 +10,8 @@ function worker(fetcher = async () => new Response('live')) {
     const assets = new Map([['/offline.html', new Response('public offline page')]]);
     let skipped = 0;
     let claimed = 0;
-    const self = { AGRO_BUILD_VERSION: 'test-build', addEventListener: (name, fn) => { handlers[name] = fn; }, skipWaiting: async () => { skipped++; }, clients: { claim: async () => { claimed++; } } };
+    const notifications = [], opened = [], focused = [];
+    const self = { location: { origin: 'https://staff.example' }, registration: { showNotification: async (title, options) => notifications.push({title, options}) }, AGRO_BUILD_VERSION: 'test-build', addEventListener: (name, fn) => { handlers[name] = fn; }, skipWaiting: async () => { skipped++; }, clients: { claim: async () => { claimed++; }, matchAll: async () => [], openWindow: async url => opened.push(url) } };
     const caches = {
         open: async () => ({ addAll: async files => { writes.push(...files); }, match: async request => assets.get(request.url || request), put: async (request, response) => { writes.push(request.url); assets.set(request.url, response); } }),
         match: async key => assets.get(key),
@@ -23,7 +24,7 @@ function worker(fetcher = async () => new Response('live')) {
         handlers.fetch({ request: { url: new URL(path, 'https://staff.example').href, mode, method }, respondWith: value => { response = value; } });
         return response === undefined ? undefined : await response;
     };
-    return { handlers, request, writes, deleted, skipped: () => skipped, claimed: () => claimed };
+    return { self, notifications, opened, focused, handlers, request, writes, deleted, skipped: () => skipped, claimed: () => claimed };
 }
 
 test('private APIs, files, external requests and writes never enter the offline cache', async () => {
@@ -108,4 +109,29 @@ test('the update action honors cancelled draft checks and failed pending saves w
     assert.equal(ui.reloaded(), false); assert.equal(ui.refresh.disabled, false); assert.match(ui.status.textContent, /^$/);
     const failed = installUi(); failed.document.addEventListener('agronat:before-update', event => event.detail.waitUntil(Promise.resolve(false)));
     failed.refresh.dispatchEvent(new Event('click')); await new Promise(setImmediate); assert.equal(failed.reloaded(), false);
+});
+
+
+test('push displays a device notification and confines notification links to the app origin', async () => {
+    const app = worker(); let pending;
+    app.handlers.push({ data: { json: () => ({title:'Colleague',body:'New message',tag:'fixture',url:'https://attacker.example/steal'}) }, waitUntil: value => { pending=value; } });
+    await pending;
+    assert.equal(app.notifications.length,1);
+    assert.equal(app.notifications[0].options.data.url,'https://staff.example/notifications');
+    assert.equal(app.notifications[0].options.body,'New message');
+    app.handlers.notificationclick({notification:{data:{url:'https://attacker.example/steal'},close(){}},waitUntil:value=>{pending=value;}});
+    await pending;
+    assert.deepEqual(app.opened,['https://staff.example/notifications']);
+    assert.deepEqual(app.writes,[]);
+});
+
+test('notification clicks focus an existing destination and malformed pushes still show an alert', async () => {
+    const app = worker(); let pending;
+    app.self.clients.matchAll=async()=>[{url:'https://staff.example/notifications',focus:async()=>app.focused.push(true),postMessage(){}}];
+    app.handlers.notificationclick({notification:{data:{url:'/notifications'},close(){}},waitUntil:value=>{pending=value;}});
+    await pending;
+    assert.deepEqual(app.focused,[true]); assert.deepEqual(app.opened,[]);
+    app.handlers.push({data:{json(){throw new Error('Malformed');}},waitUntil:value=>{pending=value;}});
+    await pending;
+    assert.equal(app.notifications[0].title,'AgroNAT');
 });

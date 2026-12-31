@@ -25,5 +25,12 @@
 @yield('content')
 <x-mobile-nav />
 <x-call-widget />
+<x-image-viewer />
+@auth
+@if(auth()->user()->approved_at && auth()->user()->active)
+<div data-notification-context data-user-id="{{ auth()->id() }}" data-feed-url="{{ route('notifications.count') }}" data-subscribe-url="{{ route('push.store') }}" data-public-key="{{ config('warehouse.push.public_key') }}"></div>
+<aside class="notification-toast" data-notification-toast role="status" hidden><strong data-notification-title></strong><p data-notification-body></p><a data-notification-open href="{{ route('notifications.index') }}">View</a><button type="button" data-notification-dismiss aria-label="Dismiss notification">×</button></aside>
+@endif
+@endauth
 </body>
 </html>

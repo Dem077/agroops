@@ -107,7 +107,7 @@ class ProductionNotesTest extends TestCase
     {
         $payload = $this->payload();
         $this->post('/production/notes', $payload)->assertRedirect('/login');
-        foreach ([['role' => 'staff', 'department' => 'production'], ['role' => 'hod', 'department' => 'sales']] as $attributes) {
+        foreach ([['role' => 'staff', 'department' => 'sales'], ['role' => 'hod', 'department' => 'sales']] as $attributes) {
             $this->actingAs(User::factory()->create($attributes))->post('/production/notes', $payload)->assertForbidden();
         }
         $this->actingAs(User::factory()->create(['role' => 'admin']))->post('/production/notes', [])->assertSessionHasErrors(['production_note', 'date', 'client_token']);

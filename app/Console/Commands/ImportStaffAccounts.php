@@ -95,7 +95,7 @@ class ImportStaffAccounts extends Command
 
                     continue;
                 }
-                $user = User::create(['username' => $record['staff_number'], 'staff_number' => $record['staff_number'], 'name' => $record['name'], 'email' => 'staff'.$record['staff_number'].'@warehouse.local', 'password' => $password, 'role' => 'staff', 'department' => $record['department'], 'phone' => $record['phone'], 'designation' => $record['designation'], 'approved_at' => now(), 'active' => true]);
+                $user = User::create(['username' => $record['staff_number'], 'staff_number' => $record['staff_number'], 'name' => $record['name'], 'email' => 'staff'.$record['staff_number'].'@warehouse.local', 'password' => $password, 'must_change_password' => true, 'role' => 'staff', 'department' => $record['department'], 'phone' => $record['phone'], 'designation' => $record['designation'], 'approved_at' => now(), 'active' => true]);
                 $member = StaffMember::where('staff_number', $record['staff_number'])->first() ?? StaffMember::where('department', $record['department'])->where('normalized_name', mb_strtolower($record['name']))->first() ?? new StaffMember;
                 $member->fill([...$record, 'normalized_name' => mb_strtolower($record['name']), 'user_id' => $user->id, 'active' => true, 'on_daily_board' => mb_strtolower($record['work_location']) === 'warehouse', 'position' => (int) $record['staff_number']])->save();
                 $created++;

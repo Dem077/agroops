@@ -76,10 +76,10 @@ class DistributionRecordsTest extends TestCase
 
     public function test_empty_sections_explain_entry_fields_and_permissions_without_creating_fake_records(): void
     {
-        $this->actingAs(User::factory()->create(['role' => 'staff', 'department' => 'production']))->get('/production?date=2026-12-29')->assertOk()
+        $this->actingAs(User::factory()->create(['role' => 'staff', 'department' => 'sales']))->get('/production?date=2026-12-29')->assertOk()
             ->assertSee('No Gaadhoo requests yet')->assertSee('No communications logged yet')->assertSee('No crop prices recorded yet')
             ->assertSee('<th scope="col">Communication regarding</th>', false)->assertSee('Selling price · MVR')
-            ->assertSee('The Production HOD or an administrator adds entries here.')->assertSee('View only')->assertDontSee('data-add-record', false);
+            ->assertSee('The Production team or an administrator adds entries here.')->assertSee('View only')->assertDontSee('data-add-record', false);
         $this->actingAs(User::factory()->create(['role' => 'hod', 'department' => 'production']))->get('/production?date=2026-12-29')->assertOk()
             ->assertSee('+ Add request')->assertSee('+ Log communication')->assertSee('+ Add crop price')
             ->assertSee('data-record-template', false)->assertSee('Changes save automatically.');

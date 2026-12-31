@@ -13,6 +13,7 @@
         @endforeach
     </nav>
     <header class="production-page-heading"><div><h1>{{ ['production'=>'Harvest calendar', 'sales'=>'Sales calendar', 'operations'=>'Operations calendar'][$selectedDepartment] }}</h1><span>{{ ['production'=>'Plan harvests for the next seven days.', 'sales'=>'Plan orders and customer follow-ups for the next seven days.', 'operations'=>'Plan department work for the next seven days.'][$selectedDepartment] }}</span></div></header>
+    <x-admin-instructions :instructions="$adminInstructions" :department="$selectedDepartment" />
     <div class="department-grid">
     @foreach($sections as $department=>$section)
         @php

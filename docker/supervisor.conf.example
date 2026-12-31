@@ -1,0 +1,37 @@
+# Install as /etc/supervisor/conf.d/agronat.conf for a native Ubuntu PHP deployment.
+# Replace /var/www/agroops and the PHP executable to match the server.
+[program:agronat-reverb]
+directory=/var/www/agroops
+command=/usr/bin/php artisan reverb:start --host=127.0.0.1 --port=8084 --no-interaction
+user=www-data
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+redirect_stderr=true
+stdout_logfile=/var/www/agroops/storage/logs/reverb.log
+stopwaitsecs=60
+
+[program:agronat-queue]
+directory=/var/www/agroops
+command=/usr/bin/php artisan queue:work --sleep=2 --tries=3 --timeout=60 --max-time=3600
+user=www-data
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+redirect_stderr=true
+stdout_logfile=/var/www/agroops/storage/logs/queue.log
+stopwaitsecs=100
+
+[program:agronat-scheduler]
+directory=/var/www/agroops
+command=/usr/bin/php artisan schedule:work --no-interaction
+user=www-data
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+redirect_stderr=true
+stdout_logfile=/var/www/agroops/storage/logs/scheduler.log
+stopwaitsecs=70

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PushSubscription;
 use App\Models\User;
+use App\Services\Realtime;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,13 +45,21 @@ class AuthController extends Controller
         if (! auth()->user()->approved_at || auth()->user()->role === 'pending') {
             return redirect()->route('profile.edit');
         }
+        if ($request->user()->must_change_password) {
+            return redirect()->route('profile.edit')->with('status', 'Please change your initial password before continuing.');
+        }
 
         return redirect()->intended(route('board'));
     }
 
     public function destroy(Request $request): RedirectResponse
     {
+        if (is_string($request->input('push_endpoint'))) {
+            PushSubscription::where('user_id', $request->user()->id)
+                ->where('endpoint_hash', hash('sha256', $request->input('push_endpoint')))->delete();
+        }
         Cache::forget('staff-online:'.$request->user()->id);
+        Realtime::presence($request->user()->id, false);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

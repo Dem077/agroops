@@ -34,7 +34,7 @@ class CreateWarehouseAccounts extends Command
 
                     continue;
                 }
-                User::create(['username' => $username, 'name' => $name, 'role' => $username === 'admin' ? 'admin' : 'hod', 'department' => $username === 'admin' ? null : $username, 'email' => "$username@warehouse.local", 'approved_at' => now(), 'active' => true, 'password' => config("warehouse.passwords.$username")]);
+                User::create(['username' => $username, 'name' => $name, 'role' => $username === 'admin' ? 'admin' : 'hod', 'department' => $username === 'admin' ? null : $username, 'email' => "$username@warehouse.local", 'approved_at' => now(), 'active' => true, 'password' => config("warehouse.passwords.$username"), 'must_change_password' => true]);
                 $this->info("Created: $username");
             }
         });

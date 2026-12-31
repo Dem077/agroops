@@ -19,6 +19,12 @@ class EnsureApproved
             return redirect()->route('profile.edit')->with('status', 'Your account is waiting for Admin to assign your department and access.');
         }
 
+        if ($user->must_change_password) {
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Change your initial password before using the workspace.', 'must_change_password' => true, 'redirect' => route('profile.edit')], 403)
+                : redirect()->route('profile.edit')->with('status', 'Please change your initial password before continuing.');
+        }
+
         return $next($request);
     }
 }

@@ -1,0 +1,33 @@
+# Install as /etc/turnserver.conf on the company's Ubuntu TURN host.
+# Replace the hostname, IP, certificate paths and secret before starting.
+listening-port=3478
+tls-listening-port=5349
+min-port=49160
+max-port=49260
+realm=turn.company.example
+server-name=turn.company.example
+fingerprint
+use-auth-secret
+static-auth-secret=REPLACE_WITH_THE_SAME_PRIVATE_TURN_SHARED_SECRET_AS_LARAVEL
+external-ip=203.0.113.10
+cert=/etc/coturn/tls/fullchain.pem
+pkey=/etc/coturn/tls/privkey.pem
+no-tlsv1
+no-tlsv1_1
+no-dtls
+no-cli
+no-multicast-peers
+denied-peer-ip=127.0.0.0-127.255.255.255
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+denied-peer-ip=169.254.0.0-169.254.255.255
+denied-peer-ip=::1
+denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+user-quota=12
+total-quota=400
+max-bps=2000000
+stale-nonce=600
+log-file=stdout
+simple-log

@@ -10,7 +10,8 @@ class DepartmentBoardPolicy
     public function edit(User $user, string $department): bool
     {
         return array_key_exists($department, BoardSchema::DEPARTMENTS)
-            && ($user->role === 'admin' || ($user->role === 'hod' && $user->department === $department));
+            && $user->active && $user->approved_at !== null
+            && ($user->role === 'admin' || (in_array($user->role, ['staff', 'hod'], true) && $user->department === $department));
     }
 
     public function metadata(User $user): bool

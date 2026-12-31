@@ -2,6 +2,8 @@ import './pwa';
 import './appearance';
 import './department-records';
 import './sales-charts';
+import './image-viewer';
+import { refreshNotifications } from './notifications';
 const forms = [...document.querySelectorAll('form[data-autosave]')];
 const states = new Map(forms.map(form => [form, { dirty: false, revision: 0, timer: null, promise: null, error: '', blocked: false }]));
 const banner = document.querySelector('[data-save-error]');
@@ -101,6 +103,7 @@ document.addEventListener('change', event => {
 async function flushAll() {
     return (await Promise.all(forms.map(form => save(form)))).every(Boolean);
 }
+window.agroFlushBoard = flushAll;
 document.addEventListener('submit', async event => {
     const form = event.target;
     if (form.dataset.readyToNavigate) return;
@@ -358,7 +361,7 @@ function updateForecast(section) {
 }
 document.addEventListener('click', event => {
     const link = event.target.closest('a[data-leave-board]');
-    if (link && [...states.values()].some(state => state.dirty || state.promise)) { event.preventDefault(); flushAll().then(ok => { if (ok) location.assign(link.href); }); return; }
+    if (link && [...states.values()].some(state => state.dirty || state.promise)) { event.preventDefault(); flushAll().then(ok => { if (ok) { if (window.agroCallHost?.active()) window.agroCallHost.navigate(link.href); else location.assign(link.href); } }); return; }
     const add = event.target.closest('[data-add-arrival]');
     const remove = event.target.closest('[data-remove-arrival]');
     if (add) {
@@ -421,16 +424,6 @@ if (shell) {
     setTv();
 }
 
-async function refreshNotifications() {
-    if (document.hidden || !document.querySelector('[data-unread-count]')) return;
-    try {
-        const response = await fetch('/notifications/count', { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' });
-        if (!response.ok) return;
-        const result = await response.json();
-        document.querySelectorAll('[data-unread-count]').forEach(node => { node.textContent = result.unread; node.hidden = result.unread === 0; });
-    } catch { /* The unread count refreshes after reconnection. */ }
-}
-if (document.querySelector('[data-unread-count]')) setInterval(refreshNotifications, 30000);
 
 const chat = document.querySelector('[data-chat]');
 if (chat) {
@@ -452,7 +445,7 @@ if (chat) {
         if (message.body) { const body = document.createElement('p'); body.textContent = message.body; article.append(body); }
         message.attachments.forEach(file => {
             const link = document.createElement('a'); link.className = 'attachment-link'; link.href = file.url;
-            if (file.image) { const img = document.createElement('img'); img.src = file.inline_url; img.alt = file.name; img.loading = 'lazy'; link.append(img); }
+            if (file.image) { link.href = file.inline_url; link.dataset.imagePreview = ''; link.dataset.imageName = file.name; link.dataset.imageDownload = file.url; const img = document.createElement('img'); img.src = file.inline_url; img.alt = file.name; img.loading = 'lazy'; link.append(img); }
             const name = document.createElement('span'); name.textContent = `↓ ${file.name}`; link.append(name); article.append(link);
         });
         return article;

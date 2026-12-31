@@ -7,7 +7,9 @@ function connectionStatus(connected) {
     document.querySelectorAll('[data-chat-connection]').forEach(node => { node.textContent = connected ? 'Live' : 'Reconnecting…'; node.classList.toggle('is-online', connected); });
 }
 const context = document.querySelector('[data-communication]');
-if (context?.dataset.realtimeEnabled === 'true') {
+let embeddedCallHost = false;
+try { embeddedCallHost = window.parent !== window && Boolean(window.parent.agroCallHost); } catch {}
+if (!embeddedCallHost && context?.dataset.realtimeEnabled === 'true') {
     window.Pusher = Pusher;
     const echo = new Echo({
         broadcaster: 'reverb',
@@ -25,10 +27,15 @@ if (context?.dataset.realtimeEnabled === 'true') {
         .subscribed(() => { connectionStatus(true); document.dispatchEvent(new CustomEvent('staff:reconnected')); })
         .listen('.staff.realtime', event => document.dispatchEvent(new CustomEvent('staff:realtime', { detail: event })))
         .error(() => connectionStatus(false));
+    ['CallInitiated', 'CallRinging', 'CallAccepted', 'CallRejected', 'CallEnded', 'CallMissed', 'WebRTCOffer', 'WebRTCAnswer', 'IceCandidate'].forEach(name => {
+        echo.private(`staff.${context.dataset.userId}`).listen(`.${name}`, data => document.dispatchEvent(new CustomEvent('staff:realtime', { detail: { kind: 'call', event: name, data } })));
+    });
     const online = new Set();
     const publishOnline = () => document.dispatchEvent(new CustomEvent('staff:presence', { detail: [...online] }));
     document.addEventListener('staff:refresh-presence', publishOnline);
     echo.join('staff.online')
+        .listen('.UserOnline', user => { online.add(Number(user.id)); publishOnline(); })
+        .listen('.UserOffline', user => { online.delete(Number(user.id)); publishOnline(); })
         .here(users => { online.clear(); users.forEach(user => online.add(Number(user.id))); publishOnline(); })
         .joining(user => { online.add(Number(user.id)); publishOnline(); })
         .leaving(user => { online.delete(Number(user.id)); publishOnline(); })

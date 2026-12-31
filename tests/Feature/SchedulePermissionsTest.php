@@ -26,10 +26,9 @@ class SchedulePermissionsTest extends TestCase
             $this->assertSame($data['roster'], DepartmentBoard::where('department', $department)->firstOrFail()->data['roster']);
             $this->get('/?department='.$department.'&date=2026-12-28')->assertOk()
                 ->assertSee('name="data[roster][rows][0][2]"', false)
-                ->assertSee('action="'.route('board.schedule', ['2026-12-28', $department]).'"', false)
-                ->assertSee('data-save-button', false)
-                ->assertDontSee('name="data[tables][inventory][rows][0][0]"', false);
-            $this->putJson("/boards/2026-12-28/$department", ['version' => $version + 1, 'data' => $data])->assertForbidden();
+                ->assertSee('action="'.route('board.update', ['2026-12-28', $department]).'"', false)
+                ->assertSee('data-save-button', false);
+            $this->putJson("/boards/2026-12-28/$department", ['version' => $version + 1, 'data' => $data])->assertOk();
             foreach (array_keys(BoardSchema::DEPARTMENTS) as $other) {
                 if ($other !== $department) {
                     $this->putJson("/boards/2026-12-28/$other/schedule", ['version' => 0, 'data' => BoardSchema::empty($other)])->assertForbidden();

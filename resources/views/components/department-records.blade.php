@@ -19,7 +19,7 @@
     <div data-record-rows>
         <x-board-table :headers="$table['headers']" :rows="$rows" :prefix="'data[tables]['.$tableKey.'][rows]'" :label="$table['title']" :table-key="$tableKey" :editable="$editable" :empty-message="$empty[0]" />
     </div>
-    <p class="record-entry-guidance">@if($editable)Use <strong>{{ $table['add'] }}</strong> to add a row. Changes save automatically.@else The {{ $owner }} HOD or an administrator adds entries here. Your account can view saved entries.@endif</p>
+    <p class="record-entry-guidance">@if($editable)Use <strong>{{ $table['add'] }}</strong> to add a row. Changes save automatically.@else The {{ $owner }} team or an administrator adds entries here. Your account can view saved entries.@endif</p>
     <p class="record-filter-empty" data-record-filter-empty hidden>No records for this centre on this date.</p>
     @if($editable)<template data-record-template><x-board-table :headers="$table['headers']" :rows="[array_fill(0,count($table['headers']),'')]" :indices="['__INDEX__']" :prefix="'data[tables]['.$tableKey.'][rows]'" :label="$table['title']" :table-key="$tableKey" editable /></template>@endif
 </section>

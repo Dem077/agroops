@@ -12,7 +12,8 @@
         "php": "^8.4",
         "laravel/framework": "^13.17",
         "laravel/reverb": "^1.0",
-        "laravel/tinker": "^3.0"
+        "laravel/tinker": "^3.0",
+        "minishlink/web-push": "^11.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -47,7 +48,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently \"php artisan serve --host=127.0.0.1 --port=8083\" \"npm run dev\" --kill-others"
+            "npx concurrently \"php artisan serve --host=127.0.0.1 --port=8083\" \"npm run dev\" \"php artisan reverb:start --host=127.0.0.1 --port=8084 --no-interaction\" \"php artisan queue:work --sleep=2 --tries=3 --timeout=60\" \"php artisan schedule:work --no-interaction\" --kill-others"
         ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",

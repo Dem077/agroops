@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AdminInstruction;
 use App\Models\Conversation;
 use App\Models\StaffMember;
 use App\Models\User;
@@ -35,7 +36,7 @@ class BoardController extends Controller
             }
         }
 
-        return view('board', ['salesAnalytics' => $selectedDepartment === 'sales' ? $analytics->forDate($date, $request->query('sales_basis') === 'previous', $request->query('sales_scope') ?: 'main') : null, 'productionGroup' => $request->user()->conversations()->where('system_key', Conversation::DEPARTMENT_GROUP)->first(), 'remarkRecipients' => $remarkRecipients, 'remarkAccounts' => $remarkAccounts, 'selectedDepartment' => $selectedDepartment, 'productionPage' => $selectedDepartment === 'production', 'date' => $date, ...$store->view($date)]);
+        return view('board', ['adminInstructions' => AdminInstruction::with('author')->whereJsonContains('departments', $selectedDepartment)->latest()->get(), 'salesAnalytics' => $selectedDepartment === 'sales' ? $analytics->forDate($date, $request->query('sales_basis') === 'previous', $request->query('sales_scope') ?: 'main') : null, 'productionGroup' => $request->user()->conversations()->where('system_key', Conversation::DEPARTMENT_GROUP)->first(), 'remarkRecipients' => $remarkRecipients, 'remarkAccounts' => $remarkAccounts, 'selectedDepartment' => $selectedDepartment, 'productionPage' => $selectedDepartment === 'production', 'date' => $date, ...$store->view($date)]);
     }
 
     public function analytics(Request $request, SalesAnalytics $analytics): JsonResponse
@@ -167,7 +168,7 @@ class BoardController extends Controller
 
     public function staff(Request $request, string $department, BoardStore $store): RedirectResponse
     {
-        Gate::authorize('edit-department', $department);
+        Gate::authorize('manage-staff', $department);
         $request->validate(['names' => 'nullable|string|max:20000', 'date' => 'required|date_format:Y-m-d']);
         $names = preg_split('/\R/u', $request->input('names') ?? '');
         validator(['names' => $names], ['names' => 'array|max:200', 'names.*' => 'nullable|string|max:200'])->validate();

@@ -5,7 +5,9 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite",
-    "test:pwa": "node --test tests/pwa.test.mjs"
+    "test:pwa": "node --test tests/pwa.test.mjs",
+    "test:calls": "node --test tests/call-peer.test.mjs tests/call-ui.test.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.0.3",

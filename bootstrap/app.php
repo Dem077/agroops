@@ -15,7 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO);
-        $middleware->trimStrings(except: ['offer.sdp', 'answer.sdp']);
+        $middleware->trimStrings(except: ['offer.sdp', 'answer.sdp', 'description.sdp']);
         $middleware->alias(['approved' => EnsureApproved::class]);
         $middleware->web(append: [NoStorePrivatePages::class]);
     })

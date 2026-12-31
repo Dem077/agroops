@@ -1,5 +1,7 @@
 import './pwa';
 import './appearance';
+import './form-controls';
+import './password-controls';
 import './department-records';
 import './sales-charts';
 import './image-viewer';
@@ -386,16 +388,6 @@ document.addEventListener('click', event => {
     }
 });
 
-document.querySelectorAll('[data-password-toggle]').forEach(button => {
-    button.addEventListener('click', () => {
-        const input = document.getElementById(button.dataset.passwordToggle);
-        const visible = input.type === 'password';
-        input.type = visible ? 'text' : 'password';
-        button.setAttribute('title', visible ? 'Hide password' : 'Show password');
-        button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
-        button.setAttribute('aria-pressed', String(visible));
-    });
-});
 
 const stage = document.getElementById('board-stage');
 const shell = document.getElementById('board-shell');

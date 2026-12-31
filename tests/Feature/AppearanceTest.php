@@ -34,4 +34,19 @@ class AppearanceTest extends TestCase
     {
         $this->actingAs(User::factory()->create())->get('/?department=sales')->assertOk()->assertSee('data-theme-toggle', false)->assertSee('data-sales-analytics', false);
     }
+
+    public function test_profile_password_fields_each_have_an_accessible_eye_control(): void
+    {
+        $response = $this->actingAs(User::factory()->create())->get('/profile')->assertOk();
+        $document = new \DOMDocument;
+        @$document->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($document);
+        $controls = $xpath->query('//*[@data-password-toggle]');
+        $this->assertCount(3, $controls);
+        foreach ($controls as $control) {
+            $target = $control->getAttribute('aria-controls');
+            $this->assertSame('Show password', $control->getAttribute('aria-label'));
+            $this->assertSame('password', $xpath->query('//*[@id="'.$target.'"]')->item(0)->getAttribute('type'));
+        }
+    }
 }
